@@ -1,5 +1,7 @@
 # PeerTask Client
 
+> **[English README](README_EN.md) · [Commercial Bundle License ($39)](https://payhip.com/b/fmt0P)**
+
 Ứng dụng Flutter cho PeerTask: whiteboard cộng tác, Kanban, workspace, và chế độ offline P2P.
 
 Upstream: [minhduy6868/peer_task_client](https://github.com/minhduy6868/peer_task_client) · branch mặc định `dev`.
