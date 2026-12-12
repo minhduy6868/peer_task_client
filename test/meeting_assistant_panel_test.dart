@@ -36,11 +36,22 @@ class _FakeAiApi extends Fake implements ApiService {
   }
 
   @override
-  Future<String> chatWithMeetingAssistant({
+  Future<Map<String, dynamic>> chatWithMeetingAssistant({
     required String boardId,
     required List<Map<String, String>> messages,
     required String language,
-  }) async => 'Start with the demo.';
+    bool research = false,
+  }) async => {
+    'reply': 'Start with the demo.',
+    if (research)
+      'sources': [
+        {
+          'title': 'Project management',
+          'url': 'https://en.wikipedia.org/?curid=24031',
+          'extract': 'Planning work.',
+        },
+      ],
+  };
 }
 
 void main() {
@@ -114,6 +125,21 @@ void main() {
       await tester.ensureVisible(saveAnswer);
       await tester.tap(saveAnswer);
       expect(savedNote, 'Start with the demo.');
+      await tester.ensureVisible(
+        find.byKey(const Key('meeting-research-toggle')),
+      );
+      await tester.tap(find.byKey(const Key('meeting-research-toggle')));
+      await tester.enterText(
+        find.byKey(const Key('meeting-chat-input')),
+        'Find a source for this plan',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      expect(find.text('Project management'), findsOneWidget);
+      final sourcedAnswer = find.byKey(const Key('meeting-save-answer-3'));
+      await tester.ensureVisible(sourcedAnswer);
+      await tester.tap(sourcedAnswer);
+      expect(savedNote, contains('https://en.wikipedia.org/?curid=24031'));
       expect(tester.takeException(), isNull);
     },
   );

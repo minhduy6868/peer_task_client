@@ -105,7 +105,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="android-${GITHUB_SHA::12}"
-          gh release create "$tag" "build/app/outputs/flutter-apk/app-release.apk#peertask.apk" \
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/peertask.apk
+          gh release create "$tag" "build/app/outputs/flutter-apk/peertask.apk" \
             --title "PeerTask Android $tag" \
             --notes "Direct-install APK built from $GITHUB_SHA. Signed with the project's current development key." \
             --latest

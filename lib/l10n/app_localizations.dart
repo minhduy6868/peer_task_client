@@ -4388,6 +4388,18 @@ abstract class AppLocalizations {
   /// **'Assistant is thinking...'**
   String get meetingChatThinking;
 
+  /// No description provided for @meetingResearchToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find Wikipedia sources for the next question'**
+  String get meetingResearchToggle;
+
+  /// No description provided for @meetingSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get meetingSources;
+
   /// No description provided for @meetingInputRequired.
   ///
   /// In en, this message translates to:

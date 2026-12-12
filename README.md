@@ -90,6 +90,8 @@ Có thể kéo, sửa và sao chép ghi chú này.
 Chat với trợ lý ở tab **Chat AI** trong thanh bên phải; tab **Thành viên**
 chứa danh sách người trong phòng. Câu trả lời của AI cũng có thể sao chép
 hoặc xác nhận lưu thành ghi chú trên canvas.
+Biểu tượng **Tìm nguồn** trong chat tra cứu tối đa ba liên kết Wikipedia cho
+câu hỏi tiếp theo; nguồn được hiển thị riêng và đi theo ghi chú khi lưu.
 
 Luồng kết nối: Flutter → `ApiService` (JWT) → PeerTask API
 (`/ai/meeting-plan`, `/ai/assistant/chat`) → gateway AI qua mạng riêng → Ollama.

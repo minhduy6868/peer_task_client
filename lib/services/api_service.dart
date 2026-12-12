@@ -356,17 +356,19 @@ class ApiService {
     return Map<String, dynamic>.from(_handleResponse(response));
   }
 
-  Future<String> chatWithMeetingAssistant({
+  Future<Map<String, dynamic>> chatWithMeetingAssistant({
     required String boardId,
     required List<Map<String, String>> messages,
     required String language,
+    bool research = false,
   }) async {
     final response = await _post('/ai/assistant/chat', {
       'board_id': boardId,
       'messages': messages,
       'language': language,
+      if (research) 'research': true,
     }, timeout: const Duration(seconds: 125));
-    return Map<String, dynamic>.from(_handleResponse(response))['reply'] as String;
+    return Map<String, dynamic>.from(_handleResponse(response));
   }
 
   Future<http.Response> _put(String endpoint, Map<String, dynamic> body) async {

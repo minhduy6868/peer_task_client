@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../providers/meeting_ai_provider.dart';
@@ -39,6 +40,7 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
   final _chat = TextEditingController();
   final _chatScroll = ScrollController();
   bool _isTranscript = false;
+  bool _research = false;
 
   @override
   void dispose() {
@@ -124,6 +126,7 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
             language: Localizations.localeOf(context).languageCode == 'en'
                 ? 'en'
                 : 'vi',
+            research: _research,
           );
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_chatScroll.hasClients) {
@@ -148,6 +151,24 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
         message: AppLocalizations.of(context)!.meetingCopied,
       );
     }
+  }
+
+  String _answerWithSources(MeetingChatMessage message) => [
+    message.content,
+    if (message.sources.isNotEmpty) ...[
+      '',
+      ...message.sources.map((source) => '${source.title}: ${source.url}'),
+    ],
+  ].join('\n');
+
+  Future<void> _openSource(MeetingSource source) async {
+    final uri = Uri.tryParse(source.url);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        !['vi.wikipedia.org', 'en.wikipedia.org'].contains(uri.host)) {
+      return;
+    }
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   String _planText(MeetingPlan plan, AppLocalizations l10n) {
@@ -550,6 +571,18 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
           Row(
             children: [
               Expanded(child: _sectionTitle(l10n.meetingChatTitle, text)),
+              IconButton(
+                key: const Key('meeting-research-toggle'),
+                tooltip: l10n.meetingResearchToggle,
+                onPressed: state.isChatting
+                    ? null
+                    : () => setState(() => _research = !_research),
+                icon: Icon(
+                  Icons.travel_explore_rounded,
+                  size: 19,
+                  color: _research ? AppColors.primaryDark : null,
+                ),
+              ),
               if (state.messages.isNotEmpty)
                 IconButton(
                   tooltip: l10n.meetingClearChat,
@@ -613,14 +646,51 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
                                   color: AppColors.textPrimary,
                                 ),
                               ),
+                              if (!isUser && message.sources.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  l10n.meetingSources,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                for (final source in message.sources)
+                                  InkWell(
+                                    onTap: () => _openSource(source),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 3,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.open_in_new_rounded,
+                                            size: 14,
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Expanded(
+                                            child: Text(
+                                              source.title,
+                                              style: const TextStyle(
+                                                decoration:
+                                                    TextDecoration.underline,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                              ],
                               if (!isUser) ...[
                                 const SizedBox(height: 5),
                                 Wrap(
                                   spacing: 4,
                                   children: [
                                     TextButton.icon(
-                                      onPressed: () =>
-                                          _copyText(message.content),
+                                      onPressed: () => _copyText(
+                                        _answerWithSources(message),
+                                      ),
                                       icon: const Icon(
                                         Icons.copy_rounded,
                                         size: 15,
@@ -631,8 +701,9 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
                                         widget.onSaveNote != null)
                                       TextButton.icon(
                                         key: Key('meeting-save-answer-$index'),
-                                        onPressed: () =>
-                                            widget.onSaveNote!(message.content),
+                                        onPressed: () => widget.onSaveNote!(
+                                          _answerWithSources(message),
+                                        ),
                                         icon: const Icon(
                                           Icons.sticky_note_2_outlined,
                                           size: 15,

@@ -849,6 +849,8 @@
   "meetingSend": "Send message",
   "meetingClearChat": "Clear chat",
   "meetingChatThinking": "Assistant is thinking...",
+  "meetingResearchToggle": "Find Wikipedia sources for the next question",
+  "meetingSources": "Sources",
   "meetingInputRequired": "Enter an idea or meeting notes first.",
   "meetingInputTooLong": "Keep meeting notes under 12,000 characters.",
   "meetingSaveToCanvas": "Save as note",

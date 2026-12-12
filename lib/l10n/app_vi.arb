@@ -835,6 +835,8 @@
   "meetingSend": "Gửi tin nhắn",
   "meetingClearChat": "Xóa cuộc trò chuyện",
   "meetingChatThinking": "Trợ lý đang suy nghĩ...",
+  "meetingResearchToggle": "Tìm nguồn Wikipedia cho câu hỏi tiếp theo",
+  "meetingSources": "Nguồn tham khảo",
   "meetingInputRequired": "Hãy nhập ý tưởng hoặc nội dung họp trước.",
   "meetingInputTooLong": "Nội dung họp cần dưới 12.000 ký tự.",
   "meetingSaveToCanvas": "Lưu thành ghi chú",

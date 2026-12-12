@@ -2245,6 +2245,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get meetingChatThinking => 'Trợ lý đang suy nghĩ...';
 
   @override
+  String get meetingResearchToggle =>
+      'Tìm nguồn Wikipedia cho câu hỏi tiếp theo';
+
+  @override
+  String get meetingSources => 'Nguồn tham khảo';
+
+  @override
   String get meetingInputRequired =>
       'Hãy nhập ý tưởng hoặc nội dung họp trước.';
 

@@ -55,10 +55,29 @@ class MeetingPlan {
 class MeetingChatMessage {
   final String role;
   final String content;
+  final List<MeetingSource> sources;
 
-  const MeetingChatMessage(this.role, this.content);
+  const MeetingChatMessage(this.role, this.content, {this.sources = const []});
 
   Map<String, String> toJson() => {'role': role, 'content': content};
+}
+
+class MeetingSource {
+  final String title;
+  final String url;
+  final String extract;
+
+  const MeetingSource({
+    required this.title,
+    required this.url,
+    required this.extract,
+  });
+
+  factory MeetingSource.fromJson(Map<String, dynamic> json) => MeetingSource(
+    title: json['title'] as String? ?? '',
+    url: json['url'] as String? ?? '',
+    extract: json['extract'] as String? ?? '',
+  );
 }
 
 class MeetingAiState {
@@ -112,6 +131,7 @@ class MeetingAiNotifier extends StateNotifier<MeetingAiState> {
   Future<void> sendMessage({
     required String content,
     required String language,
+    bool research = false,
   }) async {
     if (state.isChatting) return;
     final next = [...state.messages, MeetingChatMessage('user', content)];
@@ -130,12 +150,21 @@ class MeetingAiNotifier extends StateNotifier<MeetingAiState> {
         boardId: _boardId,
         messages: recent.map((message) => message.toJson()).toList(),
         language: language,
+        research: research,
       );
+      final sources = [
+        for (final source in reply['sources'] as List? ?? const [])
+          MeetingSource.fromJson(Map<String, dynamic>.from(source as Map)),
+      ];
       state = MeetingAiState(
         plan: state.plan,
         messages: List.unmodifiable([
           ...recent,
-          MeetingChatMessage('assistant', reply),
+          MeetingChatMessage(
+            'assistant',
+            reply['reply'] as String,
+            sources: sources,
+          ),
         ]),
       );
     } catch (_) {

@@ -2249,6 +2249,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get meetingChatThinking => 'Assistant is thinking...';
 
   @override
+  String get meetingResearchToggle =>
+      'Find Wikipedia sources for the next question';
+
+  @override
+  String get meetingSources => 'Sources';
+
+  @override
   String get meetingInputRequired => 'Enter an idea or meeting notes first.';
 
   @override

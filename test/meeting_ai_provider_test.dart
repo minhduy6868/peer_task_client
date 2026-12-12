@@ -8,6 +8,7 @@ class _FakeAiApi extends Fake implements ApiService {
   String? requestedBoard;
   bool? requestedTranscript;
   List<Map<String, String>>? sentMessages;
+  bool requestedResearch = false;
 
   @override
   Future<Map<String, dynamic>> createMeetingPlan({
@@ -34,14 +35,26 @@ class _FakeAiApi extends Fake implements ApiService {
   }
 
   @override
-  Future<String> chatWithMeetingAssistant({
+  Future<Map<String, dynamic>> chatWithMeetingAssistant({
     required String boardId,
     required List<Map<String, String>> messages,
     required String language,
+    bool research = false,
   }) async {
     requestedBoard = boardId;
     sentMessages = messages;
-    return 'Start with a small demo.';
+    requestedResearch = research;
+    return {
+      'reply': 'Start with a small demo.',
+      if (research)
+        'sources': [
+          {
+            'title': 'Project management',
+            'url': 'https://en.wikipedia.org/?curid=24031',
+            'extract': 'Planning work.',
+          },
+        ],
+    };
   }
 }
 
@@ -72,5 +85,22 @@ void main() {
     expect(api.sentMessages!.single, {'role': 'user', 'content': 'What next?'});
     expect(messages.map((message) => message.role), ['user', 'assistant']);
     expect(messages.last.content, 'Start with a small demo.');
+
+    await notifier.sendMessage(
+      content: 'Find a source',
+      language: 'en',
+      research: true,
+    );
+    expect(api.requestedResearch, isTrue);
+    expect(
+      container
+          .read(meetingAiProvider(boardId))
+          .messages
+          .last
+          .sources
+          .single
+          .title,
+      'Project management',
+    );
   });
 }

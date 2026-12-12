@@ -89,11 +89,12 @@ class _FakeApiService extends Fake implements ApiService {
   };
 
   @override
-  Future<String> chatWithMeetingAssistant({
+  Future<Map<String, dynamic>> chatWithMeetingAssistant({
     required String boardId,
     required List<Map<String, String>> messages,
     required String language,
-  }) async => 'Start with the main flow.';
+    bool research = false,
+  }) async => {'reply': 'Start with the main flow.'};
 
   @override
   Future<List<Map<String, dynamic>>> getBoardOperations(
