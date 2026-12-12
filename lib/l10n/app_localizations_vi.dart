@@ -2115,4 +2115,137 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get searchWorkspacesHint => 'Tìm workspace...';
+
+  @override
+  String get authShowcaseCaption => 'Cùng nhau làm việc rõ ràng';
+
+  @override
+  String get authShowcaseTitle => 'Từ thảo luận đến hoàn thành.';
+
+  @override
+  String get authShowcaseBody =>
+      'Kế hoạch, quyết định và công việc của nhóm nằm cùng một nơi. Mọi người đều biết bước tiếp theo.';
+
+  @override
+  String get authShowcaseBoard => 'Kế hoạch ra mắt của nhóm';
+
+  @override
+  String get authShowcaseTaskOne => 'Thống nhất bản đầu tiên';
+
+  @override
+  String get authShowcaseTaskTwo => 'Phân công người phụ trách';
+
+  @override
+  String get authShowcaseTaskThree => 'Theo dõi đến khi hoàn thành';
+
+  @override
+  String get showPassword => 'Hiện mật khẩu';
+
+  @override
+  String get hidePassword => 'Ẩn mật khẩu';
+
+  @override
+  String get meetingAssistant => 'Trợ lý cuộc họp';
+
+  @override
+  String get meetingAssistantSubtitle =>
+      'Biến ý tưởng và ghi chú thảo luận thành kế hoạch rõ ràng cho bảng này.';
+
+  @override
+  String get meetingIdea => 'Ý tưởng';
+
+  @override
+  String get meetingNotesMode => 'Nội dung họp';
+
+  @override
+  String get meetingInputLabel => 'Bạn muốn lên kế hoạch cho việc gì?';
+
+  @override
+  String get meetingIdeaHint =>
+      'Mô tả ý tưởng, mục tiêu hoặc vấn đề nhóm cần giải quyết...';
+
+  @override
+  String get meetingTranscriptHint =>
+      'Dán nội dung họp, các quyết định và ai đã nhận việc gì...';
+
+  @override
+  String get meetingImportNotes => 'Lấy ghi chú thảo luận từ bảng này';
+
+  @override
+  String get meetingNoDiscussionNotes => 'Bảng này chưa có ghi chú thảo luận.';
+
+  @override
+  String meetingNotesImported(int count) {
+    return 'Đã thêm $count ghi chú thảo luận.';
+  }
+
+  @override
+  String get meetingPlanAction => 'Lập kế hoạch';
+
+  @override
+  String get meetingPlanning => 'Đang lập kế hoạch...';
+
+  @override
+  String get meetingPlanEmpty =>
+      'Tóm tắt, quyết định và bước tiếp theo sẽ xuất hiện ở đây.';
+
+  @override
+  String get meetingSummary => 'Tóm tắt';
+
+  @override
+  String get meetingDecisions => 'Quyết định';
+
+  @override
+  String get meetingNoDecisions => 'Chưa có quyết định rõ ràng.';
+
+  @override
+  String get meetingActionItems => 'Việc cần làm';
+
+  @override
+  String get meetingNoActions => 'Chưa xác định được việc cần làm.';
+
+  @override
+  String get meetingReviewTask => 'Xem lại và tạo công việc';
+
+  @override
+  String get meetingSuggestedOwner => 'Gợi ý người phụ trách';
+
+  @override
+  String get meetingUnknownOwner => 'Chưa phân công';
+
+  @override
+  String get meetingDue => 'Hạn';
+
+  @override
+  String get meetingUnknownDue => 'Chưa đặt';
+
+  @override
+  String get meetingChatTitle => 'Hỏi thêm trợ lý';
+
+  @override
+  String get meetingChatHint => 'Hỏi thêm về kế hoạch...';
+
+  @override
+  String get meetingChatEmpty =>
+      'Hỏi cách bắt đầu, làm rõ quyết định hoặc so sánh phương án.';
+
+  @override
+  String get meetingSend => 'Gửi tin nhắn';
+
+  @override
+  String get meetingClearChat => 'Xóa cuộc trò chuyện';
+
+  @override
+  String get meetingChatThinking => 'Trợ lý đang suy nghĩ...';
+
+  @override
+  String get meetingInputRequired =>
+      'Hãy nhập ý tưởng hoặc nội dung họp trước.';
+
+  @override
+  String get meetingInputTooLong => 'Nội dung họp cần dưới 12.000 ký tự.';
+
+  @override
+  String get meetingSuggestionsDisclaimer =>
+      'Gợi ý của AI chỉ được lưu vào bảng sau khi bạn xem lại.';
 }

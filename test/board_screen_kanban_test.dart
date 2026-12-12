@@ -218,6 +218,7 @@ void main() {
     expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
     expect(find.byIcon(Icons.view_kanban_outlined), findsWidgets);
     expect(find.byIcon(Icons.draw_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.auto_awesome_outlined), findsOneWidget);
 
     // One search box and the light/dark switch in the top bar
     expect(find.byIcon(Icons.search_rounded), findsOneWidget);
@@ -238,6 +239,11 @@ void main() {
     expect(find.text('Design'), findsOneWidget);
     expect(find.text('Development'), findsOneWidget);
     expect(find.text('Marketing'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.auto_awesome_outlined));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('meeting-content-input')), findsOneWidget);
+    expect(find.byKey(const Key('meeting-chat-input')), findsOneWidget);
   });
 
   testWidgets('BoardScreen adapts responsively on phone viewport without layout overflow', (tester) async {
@@ -265,6 +271,9 @@ void main() {
     await tester.tap(find.byIcon(Icons.menu_rounded));
     await tester.pumpAndSettle();
     expect(find.byType(Drawer), findsOneWidget);
+    await tester.tap(find.text('Trợ lý cuộc họp'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('meeting-content-input')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

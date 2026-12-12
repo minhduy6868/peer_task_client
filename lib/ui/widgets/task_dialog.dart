@@ -44,6 +44,10 @@ const List<_LabelItem> _kAvailableLabels = [
 
 class TaskDialog extends StatefulWidget {
   final TaskModel? existingTask;
+  final String? suggestedTitle;
+  final String? suggestedDescription;
+  final String? suggestedPriority;
+  final DateTime? suggestedDeadline;
   final String initialStatus;
   final List<Map<String, dynamic>> boardMembers;
   final VoidCallback? onDelete;
@@ -69,6 +73,10 @@ class TaskDialog extends StatefulWidget {
   const TaskDialog({
     super.key,
     this.existingTask,
+    this.suggestedTitle,
+    this.suggestedDescription,
+    this.suggestedPriority,
+    this.suggestedDeadline,
     this.initialStatus = 'todo',
     required this.boardMembers,
     this.onDelete,
@@ -122,9 +130,11 @@ class _TaskDialogState extends State<TaskDialog> {
   void initState() {
     super.initState();
 
-    final parsed = _parseDescription(widget.existingTask?.description);
+    final parsed = _parseDescription(
+      widget.existingTask?.description ?? widget.suggestedDescription,
+    );
     _titleController = TextEditingController(
-      text: widget.existingTask?.title ?? '',
+      text: widget.existingTask?.title ?? widget.suggestedTitle ?? '',
     );
     _descController = TextEditingController(text: parsed.notes);
 
@@ -143,9 +153,11 @@ class _TaskDialogState extends State<TaskDialog> {
     _startDate = parsed.startDate ?? DateTime.now();
     _dueDate =
         widget.existingTask?.deadline ??
+        widget.suggestedDeadline ??
         DateTime.now().add(const Duration(days: 3));
 
-    _priority = widget.existingTask?.priority ?? 'medium';
+    _priority =
+        widget.existingTask?.priority ?? widget.suggestedPriority ?? 'medium';
     _status = widget.existingTask?.status ?? widget.initialStatus;
 
     if (widget.existingTask?.assignees != null &&

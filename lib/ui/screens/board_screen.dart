@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/operation/operation.dart';
 import '../../models/task_model.dart';
+import '../../providers/meeting_ai_provider.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/cloudinary_service.dart';
@@ -16,8 +17,9 @@ import '../dialogs/change_password_dialog.dart';
 import '../dialogs/edit_profile_dialog.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/task_dialog.dart';
+import '../widgets/meeting_assistant_panel.dart';
 
-enum _BoardPage { tasks, canvas }
+enum _BoardPage { tasks, canvas, meeting }
 
 enum _WhiteboardTool {
   select,
@@ -228,14 +230,35 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     }
   }
 
-  void _openTask(Map<String, dynamic>? task, {String status = 'todo'}) {
+  void _openTask(
+    Map<String, dynamic>? task, {
+    String status = 'todo',
+    MeetingActionItem? suggestion,
+  }) {
     final existingStartDate = task != null ? _getTaskStartDate(task) : null;
+    final l10n = AppLocalizations.of(context)!;
+    final suggestedDetails = suggestion == null
+        ? null
+        : [
+            suggestion.description,
+            if (suggestion.owner.isNotEmpty)
+              '${l10n.meetingSuggestedOwner}: ${suggestion.owner}',
+            if (suggestion.dueDate.isNotEmpty &&
+                DateTime.tryParse(suggestion.dueDate) == null)
+              '${l10n.meetingDue}: ${suggestion.dueDate}',
+          ].where((part) => part.isNotEmpty).join('\n\n');
 
     showDialog(
       context: context,
       barrierDismissible: true,
       builder: (context) => TaskDialog(
         initialStatus: status,
+        suggestedTitle: suggestion?.title,
+        suggestedDescription: suggestedDetails,
+        suggestedPriority: suggestion?.priority,
+        suggestedDeadline: suggestion == null
+            ? null
+            : DateTime.tryParse(suggestion.dueDate),
         existingTask: task != null
             ? TaskModel(
                 id: task['id'] ?? '',
@@ -1395,11 +1418,26 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                   // Top App Bar / Search Bar
                   _buildTopSearchBar(isDark, l10n, isMobile, isDesktop, state),
 
-                  // Body: Whiteboard (Image 1 & 3) or Kanban (Image 2)
+                  // Main board view
                   Expanded(
-                    child: _page == _BoardPage.canvas
-                        ? _buildWhiteboardView(scene, isDark, l10n)
-                        : _buildKanbanView(scene, isDark, l10n),
+                    child: switch (_page) {
+                      _BoardPage.canvas => _buildWhiteboardView(
+                        scene,
+                        isDark,
+                        l10n,
+                      ),
+                      _BoardPage.meeting => MeetingAssistantPanel(
+                        key: ValueKey('meeting-${widget.boardId}'),
+                        boardId: widget.boardId,
+                        discussionNotes: scene.discussionNotes,
+                        canEdit:
+                            ref.watch(currentBoardProvider).value?.permission ==
+                            'edit',
+                        onReviewTask: (item) =>
+                            _openTask(null, suggestion: item),
+                      ),
+                      _BoardPage.tasks => _buildKanbanView(scene, isDark, l10n),
+                    },
                   ),
                 ],
               ),
@@ -1448,6 +1486,16 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
       context.go('/workspace/${board.workspaceId}/boards');
     } else {
       context.go('/workspaces');
+    }
+  }
+
+  void _selectPage(_BoardPage page, String navId) {
+    setState(() {
+      _page = page;
+      _activeNavId = navId;
+    });
+    if (_scaffoldKey.currentState?.isDrawerOpen == true) {
+      Navigator.of(context).pop();
     }
   }
 
@@ -1505,7 +1553,10 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
           if (isMobile)
             IconButton(
               icon: const Icon(Icons.menu_rounded),
-              onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+              onPressed: () {
+                setState(() => _isSidebarCollapsed = false);
+                _scaffoldKey.currentState?.openDrawer();
+              },
             )
           else
             ConstrainedBox(
@@ -1803,12 +1854,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                   icon: Icons.view_kanban_outlined,
                   label: l10n.boardView,
                   isDark: isDark,
-                  onTap: () {
-                    setState(() {
-                      _activeNavId = 'tasks';
-                      _page = _BoardPage.tasks;
-                    });
-                  },
+                  onTap: () => _selectPage(_BoardPage.tasks, 'tasks'),
                 ),
                 _buildSidebarNavItem(
                   id: 'whiteboard',
@@ -1817,12 +1863,14 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                   badgeColor: const Color(0xFF10B981),
                   badgeText: hasVoiceLive ? l10n.voiceLive : null,
                   isDark: isDark,
-                  onTap: () {
-                    setState(() {
-                      _activeNavId = 'whiteboard';
-                      _page = _BoardPage.canvas;
-                    });
-                  },
+                  onTap: () => _selectPage(_BoardPage.canvas, 'whiteboard'),
+                ),
+                _buildSidebarNavItem(
+                  id: 'meeting',
+                  icon: Icons.auto_awesome_outlined,
+                  label: l10n.meetingAssistant,
+                  isDark: isDark,
+                  onTap: () => _selectPage(_BoardPage.meeting, 'meeting'),
                 ),
                 const SizedBox(height: 16),
 

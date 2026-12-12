@@ -4147,6 +4147,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search workspaces...'**
   String get searchWorkspacesHint;
+
+  /// No description provided for @authShowcaseCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Work better together'**
+  String get authShowcaseCaption;
+
+  /// No description provided for @authShowcaseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From discussion to done.'**
+  String get authShowcaseTitle;
+
+  /// No description provided for @authShowcaseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your team\'s plans, decisions, and work in one shared place. Everyone knows what comes next.'**
+  String get authShowcaseBody;
+
+  /// No description provided for @authShowcaseBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Team launch plan'**
+  String get authShowcaseBoard;
+
+  /// No description provided for @authShowcaseTaskOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree on the first release'**
+  String get authShowcaseTaskOne;
+
+  /// No description provided for @authShowcaseTaskTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign clear owners'**
+  String get authShowcaseTaskTwo;
+
+  /// No description provided for @authShowcaseTaskThree.
+  ///
+  /// In en, this message translates to:
+  /// **'Track work through delivery'**
+  String get authShowcaseTaskThree;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @meetingAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting assistant'**
+  String get meetingAssistant;
+
+  /// No description provided for @meetingAssistantSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn ideas and discussion notes into a clear plan for this board.'**
+  String get meetingAssistantSubtitle;
+
+  /// No description provided for @meetingIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea'**
+  String get meetingIdea;
+
+  /// No description provided for @meetingNotesMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting notes'**
+  String get meetingNotesMode;
+
+  /// No description provided for @meetingInputLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What should we plan?'**
+  String get meetingInputLabel;
+
+  /// No description provided for @meetingIdeaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the idea, goal, or problem your team wants to solve...'**
+  String get meetingIdeaHint;
+
+  /// No description provided for @meetingTranscriptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste meeting notes, decisions, and who agreed to do what...'**
+  String get meetingTranscriptHint;
+
+  /// No description provided for @meetingImportNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Use discussion notes from this board'**
+  String get meetingImportNotes;
+
+  /// No description provided for @meetingNoDiscussionNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'This board has no discussion notes yet.'**
+  String get meetingNoDiscussionNotes;
+
+  /// No description provided for @meetingNotesImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {count} discussion notes.'**
+  String meetingNotesImported(int count);
+
+  /// No description provided for @meetingPlanAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a plan'**
+  String get meetingPlanAction;
+
+  /// No description provided for @meetingPlanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Planning...'**
+  String get meetingPlanning;
+
+  /// No description provided for @meetingPlanEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your summary, decisions, and next steps will appear here.'**
+  String get meetingPlanEmpty;
+
+  /// No description provided for @meetingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get meetingSummary;
+
+  /// No description provided for @meetingDecisions.
+  ///
+  /// In en, this message translates to:
+  /// **'Decisions'**
+  String get meetingDecisions;
+
+  /// No description provided for @meetingNoDecisions.
+  ///
+  /// In en, this message translates to:
+  /// **'No clear decisions yet.'**
+  String get meetingNoDecisions;
+
+  /// No description provided for @meetingActionItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Next steps'**
+  String get meetingActionItems;
+
+  /// No description provided for @meetingNoActions.
+  ///
+  /// In en, this message translates to:
+  /// **'No action items were identified.'**
+  String get meetingNoActions;
+
+  /// No description provided for @meetingReviewTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and create task'**
+  String get meetingReviewTask;
+
+  /// No description provided for @meetingSuggestedOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested owner'**
+  String get meetingSuggestedOwner;
+
+  /// No description provided for @meetingUnknownOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Not assigned'**
+  String get meetingUnknownOwner;
+
+  /// No description provided for @meetingDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get meetingDue;
+
+  /// No description provided for @meetingUnknownDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get meetingUnknownDue;
+
+  /// No description provided for @meetingChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the assistant'**
+  String get meetingChatTitle;
+
+  /// No description provided for @meetingChatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a follow-up question...'**
+  String get meetingChatHint;
+
+  /// No description provided for @meetingChatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask how to start, clarify a decision, or compare options.'**
+  String get meetingChatEmpty;
+
+  /// No description provided for @meetingSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send message'**
+  String get meetingSend;
+
+  /// No description provided for @meetingClearChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear chat'**
+  String get meetingClearChat;
+
+  /// No description provided for @meetingChatThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant is thinking...'**
+  String get meetingChatThinking;
+
+  /// No description provided for @meetingInputRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an idea or meeting notes first.'**
+  String get meetingInputRequired;
+
+  /// No description provided for @meetingInputTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep meeting notes under 12,000 characters.'**
+  String get meetingInputTooLong;
+
+  /// No description provided for @meetingSuggestionsDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'AI suggestions are not saved to the board until you review them.'**
+  String get meetingSuggestionsDisclaimer;
 }
 
 class _AppLocalizationsDelegate

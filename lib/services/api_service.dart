@@ -231,10 +231,11 @@ class ApiService {
   // Auto-retry helper with token refresh
   Future<http.Response> _requestWithRetry(
     Future<http.Response> Function() request,
+    {Duration timeout = const Duration(seconds: 30)}
   ) async {
     try {
       var response = await request().timeout(
-        const Duration(seconds: 30),
+        timeout,
         onTimeout: () => throw ApiError.timeout(),
       );
 
@@ -243,7 +244,7 @@ class ApiService {
         try {
           await refreshAccessToken();
           response = await request().timeout(
-            const Duration(seconds: 30),
+            timeout,
             onTimeout: () => throw ApiError.timeout(),
           );
         } catch (e) {
@@ -256,7 +257,7 @@ class ApiService {
     } on SocketException {
       await _handleConnectionError();
       try {
-        return await request().timeout(const Duration(seconds: 30));
+        return await request().timeout(timeout);
       } on SocketException {
         throw ApiError.network();
       } on http.ClientException {
@@ -267,7 +268,7 @@ class ApiService {
     } on http.ClientException {
       await _handleConnectionError();
       try {
-        return await request().timeout(const Duration(seconds: 30));
+        return await request().timeout(timeout);
       } on SocketException {
         throw ApiError.network();
       } on http.ClientException {
@@ -332,12 +333,40 @@ class ApiService {
     ));
   }
 
-  Future<http.Response> _post(String endpoint, Map<String, dynamic> body) async {
+  Future<http.Response> _post(String endpoint, Map<String, dynamic> body,
+      {Duration timeout = const Duration(seconds: 30)}) async {
     return _requestWithRetry(() => http.post(
       Uri.parse('$baseUrl$endpoint'),
       headers: _headers,
       body: json.encode(body),
-    ));
+    ), timeout: timeout);
+  }
+
+  Future<Map<String, dynamic>> createMeetingPlan({
+    required String boardId,
+    required String text,
+    required bool isTranscript,
+    required String language,
+  }) async {
+    final response = await _post('/ai/meeting-plan', {
+      'board_id': boardId,
+      isTranscript ? 'transcript' : 'idea': text,
+      'language': language,
+    }, timeout: const Duration(seconds: 125));
+    return Map<String, dynamic>.from(_handleResponse(response));
+  }
+
+  Future<String> chatWithMeetingAssistant({
+    required String boardId,
+    required List<Map<String, String>> messages,
+    required String language,
+  }) async {
+    final response = await _post('/ai/assistant/chat', {
+      'board_id': boardId,
+      'messages': messages,
+      'language': language,
+    }, timeout: const Duration(seconds: 125));
+    return Map<String, dynamic>.from(_handleResponse(response))['reply'] as String;
   }
 
   Future<http.Response> _put(String endpoint, Map<String, dynamic> body) async {

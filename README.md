@@ -78,6 +78,17 @@ lib/
 | `/offline-boards` | Board local | không |
 | `/offline-board/:id` | Canvas offline / P2P | không |
 
+## Trợ lý cuộc họp trong board
+
+Mở một board rồi chọn **Trợ lý cuộc họp** ở thanh điều hướng. Nhập ý tưởng,
+nội dung họp hoặc lấy ghi chú thảo luận của board. AI trả về tóm tắt,
+quyết định và việc cần làm; chọn **Xem lại và tạo công việc** để chỉnh sửa
+gợi ý trong hộp công việc trước khi lưu. Chat với trợ lý ngay ở cùng màn hình.
+
+Luồng kết nối: Flutter → `ApiService` (JWT) → PeerTask API
+(`/ai/meeting-plan`, `/ai/assistant/chat`) → gateway AI qua mạng riêng → Ollama.
+Client không lưu token của gateway AI và không kết nối trực tiếp tới EC2 AI.
+
 ## Git
 
 - `dev` = phát triển. `main` = đồng bộ từ `dev` khi sẵn sàng release.

@@ -2118,4 +2118,138 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchWorkspacesHint => 'Search workspaces...';
+
+  @override
+  String get authShowcaseCaption => 'Work better together';
+
+  @override
+  String get authShowcaseTitle => 'From discussion to done.';
+
+  @override
+  String get authShowcaseBody =>
+      'Keep your team\'s plans, decisions, and work in one shared place. Everyone knows what comes next.';
+
+  @override
+  String get authShowcaseBoard => 'Team launch plan';
+
+  @override
+  String get authShowcaseTaskOne => 'Agree on the first release';
+
+  @override
+  String get authShowcaseTaskTwo => 'Assign clear owners';
+
+  @override
+  String get authShowcaseTaskThree => 'Track work through delivery';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get meetingAssistant => 'Meeting assistant';
+
+  @override
+  String get meetingAssistantSubtitle =>
+      'Turn ideas and discussion notes into a clear plan for this board.';
+
+  @override
+  String get meetingIdea => 'Idea';
+
+  @override
+  String get meetingNotesMode => 'Meeting notes';
+
+  @override
+  String get meetingInputLabel => 'What should we plan?';
+
+  @override
+  String get meetingIdeaHint =>
+      'Describe the idea, goal, or problem your team wants to solve...';
+
+  @override
+  String get meetingTranscriptHint =>
+      'Paste meeting notes, decisions, and who agreed to do what...';
+
+  @override
+  String get meetingImportNotes => 'Use discussion notes from this board';
+
+  @override
+  String get meetingNoDiscussionNotes =>
+      'This board has no discussion notes yet.';
+
+  @override
+  String meetingNotesImported(int count) {
+    return 'Added $count discussion notes.';
+  }
+
+  @override
+  String get meetingPlanAction => 'Create a plan';
+
+  @override
+  String get meetingPlanning => 'Planning...';
+
+  @override
+  String get meetingPlanEmpty =>
+      'Your summary, decisions, and next steps will appear here.';
+
+  @override
+  String get meetingSummary => 'Summary';
+
+  @override
+  String get meetingDecisions => 'Decisions';
+
+  @override
+  String get meetingNoDecisions => 'No clear decisions yet.';
+
+  @override
+  String get meetingActionItems => 'Next steps';
+
+  @override
+  String get meetingNoActions => 'No action items were identified.';
+
+  @override
+  String get meetingReviewTask => 'Review and create task';
+
+  @override
+  String get meetingSuggestedOwner => 'Suggested owner';
+
+  @override
+  String get meetingUnknownOwner => 'Not assigned';
+
+  @override
+  String get meetingDue => 'Due';
+
+  @override
+  String get meetingUnknownDue => 'Not set';
+
+  @override
+  String get meetingChatTitle => 'Ask the assistant';
+
+  @override
+  String get meetingChatHint => 'Ask a follow-up question...';
+
+  @override
+  String get meetingChatEmpty =>
+      'Ask how to start, clarify a decision, or compare options.';
+
+  @override
+  String get meetingSend => 'Send message';
+
+  @override
+  String get meetingClearChat => 'Clear chat';
+
+  @override
+  String get meetingChatThinking => 'Assistant is thinking...';
+
+  @override
+  String get meetingInputRequired => 'Enter an idea or meeting notes first.';
+
+  @override
+  String get meetingInputTooLong =>
+      'Keep meeting notes under 12,000 characters.';
+
+  @override
+  String get meetingSuggestionsDisclaimer =>
+      'AI suggestions are not saved to the board until you review them.';
 }

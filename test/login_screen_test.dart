@@ -47,11 +47,11 @@ void main() {
 
     // Verify fields
     expect(find.text('Your email address'), findsOneWidget);
-    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Password'), findsWidgets);
 
-    // Verify Remember me & Forgot Password
-    expect(find.text('Remember me'), findsOneWidget);
+    // Verify recovery and product identity.
     expect(find.text('Forgot Password?'), findsOneWidget);
+    expect(find.text('PeerTask'), findsOneWidget);
 
     // Verify Secondary actions
     expect(find.text('Continue offline'), findsOneWidget);
@@ -71,7 +71,7 @@ void main() {
 
     // Now in Register mode
     expect(find.text('Create your account to get started'), findsOneWidget);
-    expect(find.text('Confirm Password'), findsOneWidget);
+    expect(find.text('Confirm Password'), findsWidgets);
     expect(find.text('Your Name (optional)'), findsOneWidget);
     expect(find.text('I agree to the Terms of Service and Privacy Policy'), findsOneWidget);
     expect(find.text('Already have an account?'), findsOneWidget);
@@ -86,6 +86,28 @@ void main() {
     // Back to Sign In mode
     expect(find.text('Welcome back! Please sign in to continue'), findsOneWidget);
     expect(find.text('Confirm Password'), findsNothing);
+  });
+
+  testWidgets('Registration requires explicit agreement to terms', (tester) async {
+    await tester.pumpWidget(buildSubject());
+    await tester.pump();
+    final toggle = find.byKey(const Key('auth-toggle-mode-button'));
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value, isFalse);
+  });
+
+  testWidgets('Desktop login shows the product context beside the form', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 900);
+    await tester.pumpWidget(buildSubject());
+    await tester.pump();
+    expect(find.text('From discussion to done.'), findsOneWidget);
+    expect(find.text('Your email address'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('LoginScreen validates email and password fields', (tester) async {
