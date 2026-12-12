@@ -22,6 +22,8 @@ jobs:
     needs: analyze
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     concurrency:
       group: peertask-pages
       cancel-in-progress: true
@@ -66,6 +68,7 @@ jobs:
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
       - name: Build the release APK
+        id: build_apk
         continue-on-error: true
         run: |
           set -euo pipefail
@@ -81,8 +84,7 @@ jobs:
             done
             exit "$code"
           fi
-          cp build/app/outputs/flutter-apk/app-release.apk build/web/peertask.apk
-          test -s build/web/peertask.apk
+          test -s build/app/outputs/flutter-apk/app-release.apk
       - name: Require Cloudflare token
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -97,3 +99,13 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: a3a45ac9276a48dd649521958dfacdc4
           command: pages deploy build/web --project-name=peertask --commit-dirty=true
+      - name: Publish Android APK
+        if: steps.build_apk.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="android-${GITHUB_SHA::12}"
+          gh release create "$tag" "build/app/outputs/flutter-apk/app-release.apk#peertask.apk" \
+            --title "PeerTask Android $tag" \
+            --notes "Direct-install APK built from $GITHUB_SHA. Signed with the project's current development key." \
+            --latest
