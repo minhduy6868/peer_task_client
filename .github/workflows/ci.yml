@@ -37,7 +37,9 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Build the site
-        run: flutter build web --release --base-href / --no-web-resources-cdn
+        run: |
+          flutter build web --release --base-href / --no-web-resources-cdn
+          cp web/_headers build/web/_headers
       - name: Install Android SDK
         run: |
           set -euo pipefail
