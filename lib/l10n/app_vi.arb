@@ -804,6 +804,8 @@
   "showPassword": "Hiện mật khẩu",
   "hidePassword": "Ẩn mật khẩu",
   "meetingAssistant": "Trợ lý cuộc họp",
+  "meetingAiTab": "Chat AI",
+  "meetingMembersTab": "Thành viên",
   "meetingAssistantSubtitle": "Biến ý tưởng và ghi chú thảo luận thành kế hoạch rõ ràng cho bảng này.",
   "meetingIdea": "Ý tưởng",
   "meetingNotesMode": "Nội dung họp",
@@ -835,5 +837,9 @@
   "meetingChatThinking": "Trợ lý đang suy nghĩ...",
   "meetingInputRequired": "Hãy nhập ý tưởng hoặc nội dung họp trước.",
   "meetingInputTooLong": "Nội dung họp cần dưới 12.000 ký tự.",
+  "meetingSaveToCanvas": "Lưu thành ghi chú",
+  "meetingCopied": "Đã sao chép.",
+  "meetingNoteTitle": "Xem lại ghi chú trên canvas",
+  "meetingNoteSaved": "Đã thêm ghi chú vào canvas.",
   "meetingSuggestionsDisclaimer": "Gợi ý của AI chỉ được lưu vào bảng sau khi bạn xem lại."
 }

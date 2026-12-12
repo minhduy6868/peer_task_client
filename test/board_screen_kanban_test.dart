@@ -22,16 +22,19 @@ class _FakeStorageService extends Fake implements StorageService {
   String? getAuthToken() => 'dummy-token';
   @override
   Map<String, dynamic>? getUser() => {
-        'id': 'user-1',
-        'email': 'dev@peertask.com',
-        'name': 'Alex Developer',
-      };
+    'id': 'user-1',
+    'email': 'dev@peertask.com',
+    'name': 'Alex Developer',
+  };
   @override
   Future<void> saveUser(Map<String, dynamic> user) async {}
   @override
   Map<String, dynamic>? getBoardDraft(String boardId) => null;
   @override
-  Future<void> saveBoardDraft(String boardId, Map<String, dynamic> draft) async {}
+  Future<void> saveBoardDraft(
+    String boardId,
+    Map<String, dynamic> draft,
+  ) async {}
   @override
   Future<void> clearBoardDraft(String boardId) async {}
   @override
@@ -69,25 +72,70 @@ class _FakeApiService extends Fake implements ApiService {
       workspaceId: 'ws-1',
       name: 'Mobile App Tasks',
       description: 'Sprint 24 Kanban',
+      permission: 'edit',
     );
   }
 
   @override
-  Future<List<Map<String, dynamic>>> getBoardOperations(String boardId, {int? since}) async => [];
+  Future<Map<String, dynamic>> createMeetingPlan({
+    required String boardId,
+    required String text,
+    required bool isTranscript,
+    required String language,
+  }) async => {
+    'summary': 'Prepare a demo for the team.',
+    'decisions': ['Build the main flow'],
+    'action_items': [],
+  };
 
   @override
-  Future<List<Map<String, dynamic>>> getWorkspaceMembers(String workspaceId) async {
+  Future<String> chatWithMeetingAssistant({
+    required String boardId,
+    required List<Map<String, String>> messages,
+    required String language,
+  }) async => 'Start with the main flow.';
+
+  @override
+  Future<List<Map<String, dynamic>>> getBoardOperations(
+    String boardId, {
+    int? since,
+  }) async => [];
+
+  @override
+  Future<List<Map<String, dynamic>>> getWorkspaceMembers(
+    String workspaceId,
+  ) async {
     return [
-      {'user_id': 'user-1', 'name': 'Alex Dev', 'email': 'dev@peertask.com', 'role': 'owner'},
-      {'user_id': 'user-2', 'name': 'Sarah UX', 'email': 'sarah@peertask.com', 'role': 'editor'},
+      {
+        'user_id': 'user-1',
+        'name': 'Alex Dev',
+        'email': 'dev@peertask.com',
+        'role': 'owner',
+      },
+      {
+        'user_id': 'user-2',
+        'name': 'Sarah UX',
+        'email': 'sarah@peertask.com',
+        'role': 'editor',
+      },
     ];
   }
 
   @override
   Future<List<Map<String, dynamic>>> getBoardMembers(String boardId) async {
     return [
-      {'user_id': 'user-1', 'name': 'Alex Dev', 'email': 'dev@peertask.com', 'permission': 'owner'},
-      {'user_id': 'user-2', 'name': 'Sarah UX', 'email': 'sarah@peertask.com', 'permission': 'editor'},
+      {
+        'user_id': 'user-1',
+        'name': 'Alex Dev',
+        'email': 'dev@peertask.com',
+        'permission': 'owner',
+      },
+      {
+        'user_id': 'user-2',
+        'name': 'Sarah UX',
+        'email': 'sarah@peertask.com',
+        'permission': 'editor',
+      },
     ];
   }
 
@@ -134,7 +182,8 @@ class _FakeApiService extends Fake implements ApiService {
   }
 }
 
-class _FakeLanguageNotifier extends StateNotifier<Locale> implements LanguageNotifier {
+class _FakeLanguageNotifier extends StateNotifier<Locale>
+    implements LanguageNotifier {
   _FakeLanguageNotifier(super.initial);
 
   @override
@@ -174,13 +223,16 @@ Widget _buildTestApp({
       apiServiceProvider.overrideWithValue(fakeApi),
       storageServiceProvider.overrideWithValue(fakeStorage),
       currentBoardIdProvider.overrideWith((ref) => 'board-1'),
-      languageProvider.overrideWith((ref) => _FakeLanguageNotifier(const Locale('vi'))),
+      languageProvider.overrideWith(
+        (ref) => _FakeLanguageNotifier(const Locale('vi')),
+      ),
       authStateProvider.overrideWith((ref) => _MockAuthNotifier(ref)),
       currentBoardProvider.overrideWith(
         (ref) async => const Board(
           id: 'board-1',
           workspaceId: 'ws-1',
           name: 'Mobile App Tasks',
+          permission: 'edit',
         ),
       ),
     ],
@@ -198,82 +250,164 @@ Widget _buildTestApp({
 }
 
 void main() {
-  testWidgets('BoardScreen renders Organix-style header, tabs, pastel column banners and task cards', (tester) async {
-    tester.view.physicalSize = const Size(1280, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() => tester.view.resetPhysicalSize());
+  testWidgets(
+    'BoardScreen renders Organix-style header, tabs, pastel column banners and task cards',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
 
-    await tester.pumpWidget(
-      _buildTestApp(
-        child: const BoardScreen(boardId: 'board-1'),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        _buildTestApp(child: const BoardScreen(boardId: 'board-1')),
+      );
+      await tester.pumpAndSettle();
 
-    // Verify Board Title & Add Task button
-    expect(find.text('Mobile App Tasks'), findsOneWidget);
-    expect(find.byIcon(Icons.add_rounded), findsWidgets);
+      // Verify Board Title & Add Task button
+      expect(find.text('Mobile App Tasks'), findsOneWidget);
+      expect(find.byIcon(Icons.add_rounded), findsWidgets);
 
-    // Back to the board list, and Board / Canvas switches in the sidebar
-    expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.view_kanban_outlined), findsWidgets);
-    expect(find.byIcon(Icons.draw_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.auto_awesome_outlined), findsOneWidget);
+      // Back to the board list, and Board / Canvas switches in the sidebar
+      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.view_kanban_outlined), findsWidgets);
+      expect(find.byIcon(Icons.draw_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.auto_awesome_outlined), findsWidgets);
 
-    // One search box and the light/dark switch in the top bar
-    expect(find.byIcon(Icons.search_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
+      // One search box and the light/dark switch in the top bar
+      expect(find.byIcon(Icons.search_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
 
-    // Four columns: To do, Doing, Review, Done
-    expect(find.text('CẦN LÀM'), findsWidgets);
-    expect(find.text('ĐANG LÀM'), findsWidgets);
-    expect(find.text('REVIEW / KIỂM THỬ'), findsWidgets);
-    expect(find.text('ĐÃ HOÀN THÀNH'), findsWidgets);
+      // Four columns: To do, Doing, Review, Done
+      expect(find.text('CẦN LÀM'), findsWidgets);
+      expect(find.text('ĐANG LÀM'), findsWidgets);
+      expect(find.text('REVIEW / KIỂM THỬ'), findsWidgets);
+      expect(find.text('ĐÃ HOÀN THÀNH'), findsWidgets);
 
-    // Verify task cards loaded from board
-    expect(find.text('Customer Journey Mapping'), findsOneWidget);
-    expect(find.text('Database Customization'), findsOneWidget);
-    expect(find.text('Redesign Marketing Website'), findsOneWidget);
+      // Verify task cards loaded from board
+      expect(find.text('Customer Journey Mapping'), findsOneWidget);
+      expect(find.text('Database Customization'), findsOneWidget);
+      expect(find.text('Redesign Marketing Website'), findsOneWidget);
 
-    // Task labels
-    expect(find.text('Design'), findsOneWidget);
-    expect(find.text('Development'), findsOneWidget);
-    expect(find.text('Marketing'), findsOneWidget);
+      // Task labels
+      expect(find.text('Design'), findsOneWidget);
+      expect(find.text('Development'), findsOneWidget);
+      expect(find.text('Marketing'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.auto_awesome_outlined));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('meeting-content-input')), findsOneWidget);
-    expect(find.byKey(const Key('meeting-chat-input')), findsOneWidget);
-  });
+      await tester.tap(find.byKey(const Key('board-nav-meeting')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('meeting-planner-note')), findsOneWidget);
+      expect(find.byKey(const Key('meeting-content-input')), findsOneWidget);
+      expect(find.byKey(const Key('meeting-chat-input')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('board-members-tab')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('meeting-chat-input')), findsNothing);
+      await tester.tap(find.byKey(const Key('board-ai-chat-tab')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('meeting-chat-input')), findsOneWidget);
+    },
+  );
 
-  testWidgets('BoardScreen adapts responsively on phone viewport without layout overflow', (tester) async {
-    // Typical mobile screen: 390 x 844 (iPhone 14 / modern Android)
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() => tester.view.resetPhysicalSize());
+  testWidgets(
+    'BoardScreen adapts responsively on phone viewport without layout overflow',
+    (tester) async {
+      // Typical mobile screen: 390 x 844 (iPhone 14 / modern Android)
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
 
-    await tester.pumpWidget(
-      _buildTestApp(
-        size: const Size(390, 844),
-        child: const BoardScreen(boardId: 'board-1'),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        _buildTestApp(
+          size: const Size(390, 844),
+          child: const BoardScreen(boardId: 'board-1'),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    // Must not throw any RenderFlex overflow exception
-    expect(tester.takeException(), isNull);
+      // Must not throw any RenderFlex overflow exception
+      expect(tester.takeException(), isNull);
 
-    // Search box is visible on mobile
-    expect(find.byIcon(Icons.search_rounded), findsOneWidget);
-    expect(find.byType(TextField), findsWidgets);
+      // Search box is visible on mobile
+      expect(find.byIcon(Icons.search_rounded), findsOneWidget);
+      expect(find.byType(TextField), findsWidgets);
 
-    // Menu opens the sidebar drawer
-    await tester.tap(find.byIcon(Icons.menu_rounded));
-    await tester.pumpAndSettle();
-    expect(find.byType(Drawer), findsOneWidget);
-    await tester.tap(find.text('Trợ lý cuộc họp'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('meeting-content-input')), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      // Menu opens the sidebar drawer
+      await tester.tap(find.byIcon(Icons.menu_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsOneWidget);
+      await tester.tap(find.byKey(const Key('board-nav-meeting')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('meeting-planner-note')), findsOneWidget);
+      expect(find.byKey(const Key('meeting-content-input')), findsOneWidget);
+      expect(find.byKey(const Key('meeting-chat-input')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'AI plan and chat answer are reviewed before becoming canvas notes',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        _buildTestApp(child: const BoardScreen(boardId: 'board-1')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('board-nav-meeting')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('meeting-content-input')),
+        'Prepare our demo',
+      );
+      final planButton = find.byKey(const Key('meeting-plan-button'));
+      await tester.ensureVisible(planButton);
+      await tester.tap(planButton);
+      await tester.pumpAndSettle();
+      final savePlan = find.byKey(const Key('meeting-save-plan-note'));
+      await tester.ensureVisible(savePlan);
+      await tester.tap(savePlan);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('meeting-note-review-input')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('meeting-note-confirm')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is SelectableText &&
+              widget.data?.contains('Prepare a demo for the team.') == true,
+        ),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.byKey(const Key('meeting-chat-input')),
+        'Next step?',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      final saveAnswer = find.byKey(const Key('meeting-save-answer-1'));
+      await tester.ensureVisible(saveAnswer);
+      await tester.tap(saveAnswer);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('meeting-note-review-input')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('meeting-note-confirm')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is SelectableText &&
+              widget.data == 'Start with the main flow.',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

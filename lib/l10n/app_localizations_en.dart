@@ -2151,6 +2151,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get meetingAssistant => 'Meeting assistant';
 
   @override
+  String get meetingAiTab => 'AI chat';
+
+  @override
+  String get meetingMembersTab => 'Members';
+
+  @override
   String get meetingAssistantSubtitle =>
       'Turn ideas and discussion notes into a clear plan for this board.';
 
@@ -2248,6 +2254,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get meetingInputTooLong =>
       'Keep meeting notes under 12,000 characters.';
+
+  @override
+  String get meetingSaveToCanvas => 'Save as note';
+
+  @override
+  String get meetingCopied => 'Copied to clipboard.';
+
+  @override
+  String get meetingNoteTitle => 'Review canvas note';
+
+  @override
+  String get meetingNoteSaved => 'Note added to the canvas.';
 
   @override
   String get meetingSuggestionsDisclaimer =>

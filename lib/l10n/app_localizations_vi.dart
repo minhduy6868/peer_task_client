@@ -2148,6 +2148,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get meetingAssistant => 'Trợ lý cuộc họp';
 
   @override
+  String get meetingAiTab => 'Chat AI';
+
+  @override
+  String get meetingMembersTab => 'Thành viên';
+
+  @override
   String get meetingAssistantSubtitle =>
       'Biến ý tưởng và ghi chú thảo luận thành kế hoạch rõ ràng cho bảng này.';
 
@@ -2244,6 +2250,18 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get meetingInputTooLong => 'Nội dung họp cần dưới 12.000 ký tự.';
+
+  @override
+  String get meetingSaveToCanvas => 'Lưu thành ghi chú';
+
+  @override
+  String get meetingCopied => 'Đã sao chép.';
+
+  @override
+  String get meetingNoteTitle => 'Xem lại ghi chú trên canvas';
+
+  @override
+  String get meetingNoteSaved => 'Đã thêm ghi chú vào canvas.';
 
   @override
   String get meetingSuggestionsDisclaimer =>

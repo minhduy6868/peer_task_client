@@ -19,7 +19,9 @@ import '../widgets/app_toast.dart';
 import '../widgets/task_dialog.dart';
 import '../widgets/meeting_assistant_panel.dart';
 
-enum _BoardPage { tasks, canvas, meeting }
+enum _BoardPage { tasks, canvas }
+
+enum _RightPanelTab { assistant, members }
 
 enum _WhiteboardTool {
   select,
@@ -49,6 +51,10 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
   _BoardPage _page = _BoardPage.tasks;
   bool _isSidebarCollapsed = false;
   bool _isVoicePanelCollapsed = false;
+  _RightPanelTab _rightPanelTab = _RightPanelTab.assistant;
+  bool _aiNoteOpen = true;
+  Offset _aiNoteOffset = const Offset(24, 76);
+  final Map<String, Offset> _aiNoteDraftPositions = {};
   String _activeNavId = 'tasks'; // 'tasks', 'whiteboard'
 
   // Drawing & Canvas State
@@ -120,6 +126,10 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     _currentBoardId = widget.boardId;
     _members = [];
     _currentPageIndex = 0;
+    _aiNoteDraftPositions.clear();
+    _aiNoteOffset = Offset.zero;
+    _aiNoteOpen = false;
+    _rightPanelTab = _RightPanelTab.assistant;
     _initBoard();
   }
 
@@ -868,6 +878,50 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     );
   }
 
+  Future<void> _reviewAndSaveAiNote(
+    String text, [
+    Map<String, dynamic>? existing,
+  ]) async {
+    if (ref.read(currentBoardProvider).value?.permission != 'edit') return;
+    final l10n = AppLocalizations.of(context)!;
+    final approved = await showDialog<String>(
+      context: context,
+      builder: (_) => _AiNoteReviewDialog(initialText: text),
+    );
+    if (!mounted || approved == null || approved.isEmpty) return;
+
+    final scene = _scene(ref.read(whiteboardProvider).operations, l10n);
+    final pageId = existing?['pageId'] as String? ?? _getActivePageId(scene);
+    final count = scene.notes.where((note) => note['pageId'] == pageId).length;
+    final id =
+        existing?['id'] as String? ??
+        'note-ai-${DateTime.now().microsecondsSinceEpoch}';
+    final data = <String, dynamic>{
+      if (existing != null) ...existing,
+      'text': approved,
+      'x': existing?['x'] ?? 32 + (count % 3) * 28,
+      'y': existing?['y'] ?? 130 + (count % 3) * 28,
+      'width': 300,
+      'height': 220,
+      'source': 'ai',
+      'pageId': pageId,
+    };
+    ref.read(whiteboardProvider.notifier).createOperation(
+      existing == null
+          ? OperationType.createObject
+          : OperationType.updateObject,
+      {'id': id, 'type': 'sticky_note', 'data': data},
+      shouldSaveBackend: true,
+    );
+    if (existing == null) _localActionHistory.add(id);
+    setState(() {
+      _page = _BoardPage.canvas;
+      _activeNavId = 'whiteboard';
+      _aiNoteOpen = false;
+    });
+    AppToast.show(context, message: l10n.meetingNoteSaved);
+  }
+
   // ===== Real Voice Controls (1.1: Bỏ toàn bộ toast thông báo mic/loa) =====
 
   Future<void> _toggleMic() async {
@@ -1391,7 +1445,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
           : null,
       endDrawer: !isDesktop
           ? Drawer(
-              width: 320,
+              width: 350,
               child: SafeArea(
                 child: _buildRightVoicePanel(
                   selfName,
@@ -1426,16 +1480,6 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                         isDark,
                         l10n,
                       ),
-                      _BoardPage.meeting => MeetingAssistantPanel(
-                        key: ValueKey('meeting-${widget.boardId}'),
-                        boardId: widget.boardId,
-                        discussionNotes: scene.discussionNotes,
-                        canEdit:
-                            ref.watch(currentBoardProvider).value?.permission ==
-                            'edit',
-                        onReviewTask: (item) =>
-                            _openTask(null, suggestion: item),
-                      ),
                       _BoardPage.tasks => _buildKanbanView(scene, isDark, l10n),
                     },
                   ),
@@ -1460,11 +1504,14 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
       // Floating button on Tablet/Mobile opens endDrawer; on Desktop expands docked panel
       floatingActionButton: !isDesktop
           ? FloatingActionButton.extended(
-              onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
+              onPressed: () {
+                setState(() => _rightPanelTab = _RightPanelTab.assistant);
+                _scaffoldKey.currentState?.openEndDrawer();
+              },
               backgroundColor: const Color(0xFF5B4CF0),
               foregroundColor: Colors.white,
-              icon: const Icon(Icons.people_alt_outlined, size: 18),
-              label: Text(l10n.roomMembersTitle(1 + state.peers.length)),
+              icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+              label: Text(l10n.meetingAssistant),
             )
           : (_isVoicePanelCollapsed
                 ? FloatingActionButton.extended(
@@ -1472,8 +1519,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                         setState(() => _isVoicePanelCollapsed = false),
                     backgroundColor: const Color(0xFF5B4CF0),
                     foregroundColor: Colors.white,
-                    icon: const Icon(Icons.people_alt_outlined, size: 18),
-                    label: Text(l10n.roomMembersTitle(1 + state.peers.length)),
+                    icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                    label: Text(l10n.meetingAssistant),
                   )
                 : null),
     );
@@ -1493,6 +1540,19 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     setState(() {
       _page = page;
       _activeNavId = navId;
+    });
+    if (_scaffoldKey.currentState?.isDrawerOpen == true) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _openAiCanvas() {
+    setState(() {
+      _page = _BoardPage.canvas;
+      _activeNavId = 'meeting';
+      _aiNoteOpen = true;
+      _rightPanelTab = _RightPanelTab.assistant;
+      _isVoicePanelCollapsed = false;
     });
     if (_scaffoldKey.currentState?.isDrawerOpen == true) {
       Navigator.of(context).pop();
@@ -1752,7 +1812,10 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                     ),
                 ],
               ),
-              onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
+              onPressed: () {
+                setState(() => _rightPanelTab = _RightPanelTab.members);
+                _scaffoldKey.currentState?.openEndDrawer();
+              },
             ),
           ],
         ],
@@ -1870,7 +1933,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                   icon: Icons.auto_awesome_outlined,
                   label: l10n.meetingAssistant,
                   isDark: isDark,
-                  onTap: () => _selectPage(_BoardPage.meeting, 'meeting'),
+                  onTap: _openAiCanvas,
                 ),
                 const SizedBox(height: 16),
 
@@ -1964,6 +2027,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
       child: Tooltip(
         message: _isSidebarCollapsed ? label : '',
         child: InkWell(
+          key: Key('board-nav-$id'),
           onTap: onTap,
           borderRadius: BorderRadius.circular(8),
           child: Container(
@@ -2211,56 +2275,274 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
         .where((t) => (t['pageId'] ?? 'page-1') == activePageId)
         .toList();
 
-    return Stack(
-      children: [
-        // Canvas Drawing Area
-        Positioned.fill(
-          child: GestureDetector(
-            onPanStart: (d) => _onPanStart(d.localPosition, scene),
-            onPanUpdate: (d) => _onPanUpdate(d.localPosition, scene),
-            onPanEnd: (_) => _onPanEnd(scene),
-            child: Container(
-              color: isDark ? const Color(0xFF12121A) : const Color(0xFFF9F8FD),
-              child: CustomPaint(
-                painter: _WhiteboardCanvasPainter(
-                  strokes: pageStrokes,
-                  shapes: pageShapes,
-                  notes: pageNotes,
-                  texts: pageTexts,
-                  livePoints: _points,
-                  liveColor: _color,
-                  liveWidth: _strokeWidth,
-                  liveShapeType:
-                      (_tool == _WhiteboardTool.rectangle ||
-                          _tool == _WhiteboardTool.circle ||
-                          _tool == _WhiteboardTool.arrow)
-                      ? _tool.name
-                      : null,
-                  shapeStart: _shapeStart,
-                  shapeCurrent: _shapeCurrent,
-                  isDark: isDark,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final plannerWidth = math.min(430.0, constraints.maxWidth - 16);
+        final plannerHeight = math.min(550.0, constraints.maxHeight - 100);
+        final plannerLeft = _aiNoteOffset.dx
+            .clamp(8.0, math.max(8.0, constraints.maxWidth - plannerWidth - 8))
+            .toDouble();
+        final plannerTop = _aiNoteOffset.dy
+            .clamp(
+              60.0,
+              math.max(60.0, constraints.maxHeight - plannerHeight - 40),
+            )
+            .toDouble();
+        return Stack(
+          children: [
+            // Canvas Drawing Area
+            Positioned.fill(
+              child: GestureDetector(
+                onPanStart: (d) => _onPanStart(d.localPosition, scene),
+                onPanUpdate: (d) => _onPanUpdate(d.localPosition, scene),
+                onPanEnd: (_) => _onPanEnd(scene),
+                child: Container(
+                  color: isDark
+                      ? const Color(0xFF12121A)
+                      : const Color(0xFFF9F8FD),
+                  child: CustomPaint(
+                    painter: _WhiteboardCanvasPainter(
+                      strokes: pageStrokes,
+                      shapes: pageShapes,
+                      notes: pageNotes
+                          .where((note) => note['source'] != 'ai')
+                          .toList(),
+                      texts: pageTexts,
+                      livePoints: _points,
+                      liveColor: _color,
+                      liveWidth: _strokeWidth,
+                      liveShapeType:
+                          (_tool == _WhiteboardTool.rectangle ||
+                              _tool == _WhiteboardTool.circle ||
+                              _tool == _WhiteboardTool.arrow)
+                          ? _tool.name
+                          : null,
+                      shapeStart: _shapeStart,
+                      shapeCurrent: _shapeCurrent,
+                      isDark: isDark,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
 
-        // 1.3: Floating Top Canvas Toolbar (Xóa BẢN VẼ #04, Kiến trúc WebRTC Mesh và dấu +, dồn công cụ lên trước)
-        Positioned(
-          top: 14,
-          left: 20,
-          right: 20,
-          child: _buildWhiteboardTopToolbar(isDark, l10n, scene),
-        ),
+            for (final note in pageNotes.where(
+              (note) => note['source'] == 'ai',
+            ))
+              _buildAiSavedNote(note, constraints, l10n, isDark),
 
-        // ẢNH 3: Thanh phân trang sát đáy canvas (‹ Page 1 › + Add page)
-        Positioned(
-          bottom: 12,
-          left: 0,
-          right: 0,
-          child: _buildWhiteboardPaginationBar(isDark, l10n, scene),
+            if (_aiNoteOpen)
+              Positioned(
+                left: plannerLeft,
+                top: plannerTop,
+                width: plannerWidth,
+                height: plannerHeight,
+                child: Material(
+                  key: const Key('meeting-planner-note'),
+                  elevation: 12,
+                  borderRadius: BorderRadius.circular(12),
+                  color: isDark
+                      ? const Color(0xFF211F22)
+                      : const Color(0xFFFFFDF1),
+                  child: Column(
+                    children: [
+                      GestureDetector(
+                        onPanUpdate: (details) => setState(() {
+                          _aiNoteOffset += details.delta;
+                        }),
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+                          decoration: const BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(color: Color(0xFFFDE68A)),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.drag_indicator_rounded,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  l10n.meetingAssistant,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: l10n.closePanel,
+                                onPressed: () =>
+                                    setState(() => _aiNoteOpen = false),
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: MeetingAssistantPanel(
+                          key: ValueKey('meeting-plan-${widget.boardId}'),
+                          boardId: widget.boardId,
+                          discussionNotes: scene.discussionNotes,
+                          canEdit:
+                              ref
+                                  .watch(currentBoardProvider)
+                                  .value
+                                  ?.permission ==
+                              'edit',
+                          onReviewTask: (item) =>
+                              _openTask(null, suggestion: item),
+                          onSaveNote: _reviewAndSaveAiNote,
+                          mode: MeetingAssistantMode.planner,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              Positioned(
+                top: 76,
+                left: 20,
+                child: FilledButton.icon(
+                  key: const Key('open-meeting-planner-note'),
+                  onPressed: () => setState(() => _aiNoteOpen = true),
+                  icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                  label: Text(l10n.meetingAssistant),
+                ),
+              ),
+
+            // 1.3: Floating Top Canvas Toolbar (Xóa BẢN VẼ #04, Kiến trúc WebRTC Mesh và dấu +, dồn công cụ lên trước)
+            Positioned(
+              top: 14,
+              left: 20,
+              right: 20,
+              child: _buildWhiteboardTopToolbar(isDark, l10n, scene),
+            ),
+
+            // ẢNH 3: Thanh phân trang sát đáy canvas (‹ Page 1 › + Add page)
+            Positioned(
+              bottom: 12,
+              left: 0,
+              right: 0,
+              child: _buildWhiteboardPaginationBar(isDark, l10n, scene),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildAiSavedNote(
+    Map<String, dynamic> note,
+    BoxConstraints constraints,
+    AppLocalizations l10n,
+    bool isDark,
+  ) {
+    final id = note['id'] as String;
+    final noteText = note['text'] as String? ?? '';
+    final width = math.min(300.0, constraints.maxWidth - 16);
+    final height = math.min(220.0, constraints.maxHeight - 80);
+    final initial = Offset(
+      (note['x'] as num?)?.toDouble() ?? 32,
+      (note['y'] as num?)?.toDouble() ?? 130,
+    );
+    final position = _aiNoteDraftPositions[id] ?? initial;
+    final left = position.dx
+        .clamp(8.0, math.max(8.0, constraints.maxWidth - width - 8))
+        .toDouble();
+    final top = position.dy
+        .clamp(60.0, math.max(60.0, constraints.maxHeight - height - 32))
+        .toDouble();
+    final canEdit = ref.watch(currentBoardProvider).value?.permission == 'edit';
+
+    return Positioned(
+      key: Key('canvas-ai-note-$id'),
+      left: left,
+      top: top,
+      width: width,
+      height: height,
+      child: Material(
+        elevation: 5,
+        color: isDark ? const Color(0xFF302A1D) : const Color(0xFFFFF7D6),
+        borderRadius: BorderRadius.circular(10),
+        child: Column(
+          children: [
+            GestureDetector(
+              onPanUpdate: canEdit
+                  ? (details) => setState(() {
+                      _aiNoteDraftPositions[id] =
+                          (_aiNoteDraftPositions[id] ?? initial) +
+                          details.delta;
+                    })
+                  : null,
+              onPanEnd: canEdit
+                  ? (_) {
+                      final moved = _aiNoteDraftPositions.remove(id);
+                      if (moved == null) return;
+                      ref.read(whiteboardProvider.notifier).createOperation(
+                        OperationType.updateObject,
+                        {
+                          'id': id,
+                          'type': 'sticky_note',
+                          'data': {...note, 'x': moved.dx, 'y': moved.dy},
+                        },
+                        shouldSaveBackend: true,
+                      );
+                    }
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 5, 3, 3),
+                child: Row(
+                  children: [
+                    const Icon(Icons.drag_indicator_rounded, size: 16),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        l10n.meetingAssistant,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.copy,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.copy_rounded, size: 16),
+                      onPressed: () async {
+                        await Clipboard.setData(ClipboardData(text: noteText));
+                        if (mounted)
+                          AppToast.show(context, message: l10n.meetingCopied);
+                      },
+                    ),
+                    if (canEdit)
+                      IconButton(
+                        tooltip: l10n.edit,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.edit_outlined, size: 16),
+                        onPressed: () => _reviewAndSaveAiNote(noteText, note),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                child: SelectableText(
+                  noteText,
+                  style: const TextStyle(fontSize: 13, height: 1.4),
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -2719,7 +3001,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     final membersCount = 1 + state.peers.length;
 
     return Container(
-      width: 300,
+      width: 340,
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF181824) : Colors.white,
         border: Border(
@@ -2730,22 +3012,35 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
       ),
       child: Column(
         children: [
-          // Header starts directly from Room Members count
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 12, 8),
+            padding: const EdgeInsets.fromLTRB(12, 12, 8, 8),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: Text(
-                    l10n.roomMembersTitle(membersCount),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF94A3B8),
-                    ),
+                  child: SegmentedButton<_RightPanelTab>(
+                    key: const Key('board-right-panel-tabs'),
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: _RightPanelTab.assistant,
+                        icon: const Icon(Icons.auto_awesome_outlined, size: 16),
+                        label: Text(
+                          l10n.meetingAiTab,
+                          key: const Key('board-ai-chat-tab'),
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: _RightPanelTab.members,
+                        icon: const Icon(Icons.people_alt_outlined, size: 16),
+                        label: Text(
+                          '${l10n.meetingMembersTab} $membersCount',
+                          key: const Key('board-members-tab'),
+                        ),
+                      ),
+                    ],
+                    selected: {_rightPanelTab},
+                    onSelectionChanged: (selection) =>
+                        setState(() => _rightPanelTab = selection.first),
                   ),
                 ),
                 IconButton(
@@ -2771,37 +3066,48 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
             ),
           ),
 
-          // Real Member List
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                // Current User (Self)
-                _buildVoiceMemberRow(
-                  name: selfName,
-                  roleBadge: AppLocalizations.of(context)!.hostBadge,
-                  subtitle: _voice
-                      ? (state.localSpeaking
-                            ? l10n.speaking
-                            : AppLocalizations.of(context)!.micOn)
-                      : AppLocalizations.of(context)!.micOff,
-                  isSpeaking: _voice && state.localSpeaking,
-                  isMuted: !_voice,
-                  avatarUrl: ref.watch(authStateProvider).user?.avatar,
-                  avatarColor: const Color(0xFF5B4CF0),
-                  isDark: isDark,
-                ),
+            child: _rightPanelTab == _RightPanelTab.assistant
+                ? MeetingAssistantPanel(
+                    key: ValueKey('meeting-chat-${widget.boardId}'),
+                    boardId: widget.boardId,
+                    discussionNotes: scene.discussionNotes,
+                    canEdit:
+                        ref.watch(currentBoardProvider).value?.permission ==
+                        'edit',
+                    onReviewTask: (item) => _openTask(null, suggestion: item),
+                    onSaveNote: _reviewAndSaveAiNote,
+                    mode: MeetingAssistantMode.chat,
+                  )
+                : ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    children: [
+                      // Current User (Self)
+                      _buildVoiceMemberRow(
+                        name: selfName,
+                        roleBadge: AppLocalizations.of(context)!.hostBadge,
+                        subtitle: _voice
+                            ? (state.localSpeaking
+                                  ? l10n.speaking
+                                  : AppLocalizations.of(context)!.micOn)
+                            : AppLocalizations.of(context)!.micOff,
+                        isSpeaking: _voice && state.localSpeaking,
+                        isMuted: !_voice,
+                        avatarUrl: ref.watch(authStateProvider).user?.avatar,
+                        avatarColor: const Color(0xFF5B4CF0),
+                        isDark: isDark,
+                      ),
 
-                // Connected Peers
-                for (final peer in state.peers) ...[
-                  _buildPeerVoiceRow(peer, isDark),
-                ],
-                const SizedBox(height: 14),
+                      // Connected Peers
+                      for (final peer in state.peers) ...[
+                        _buildPeerVoiceRow(peer, isDark),
+                      ],
+                      const SizedBox(height: 14),
 
-                // Ghi chú thảo luận nhanh
-                _buildQuickDiscussionNotes(scene, isDark, l10n),
-              ],
-            ),
+                      // Ghi chú thảo luận nhanh
+                      _buildQuickDiscussionNotes(scene, isDark, l10n),
+                    ],
+                  ),
           ),
 
           // 1.1: Call Controls (No toasts on mic/speaker click)
@@ -4123,4 +4429,61 @@ class _WhiteboardCanvasPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _WhiteboardCanvasPainter oldDelegate) => true;
+}
+
+class _AiNoteReviewDialog extends StatefulWidget {
+  final String initialText;
+
+  const _AiNoteReviewDialog({required this.initialText});
+
+  @override
+  State<_AiNoteReviewDialog> createState() => _AiNoteReviewDialogState();
+}
+
+class _AiNoteReviewDialogState extends State<_AiNoteReviewDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialText);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.meetingNoteTitle),
+      content: SizedBox(
+        width: 440,
+        child: TextField(
+          key: const Key('meeting-note-review-input'),
+          controller: _controller,
+          autofocus: true,
+          minLines: 6,
+          maxLines: 12,
+          maxLength: 10000,
+          decoration: const InputDecoration(border: OutlineInputBorder()),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton.icon(
+          key: const Key('meeting-note-confirm'),
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          icon: const Icon(Icons.sticky_note_2_outlined, size: 18),
+          label: Text(l10n.save),
+        ),
+      ],
+    );
+  }
 }

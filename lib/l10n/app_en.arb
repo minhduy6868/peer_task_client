@@ -818,6 +818,8 @@
   "showPassword": "Show password",
   "hidePassword": "Hide password",
   "meetingAssistant": "Meeting assistant",
+  "meetingAiTab": "AI chat",
+  "meetingMembersTab": "Members",
   "meetingAssistantSubtitle": "Turn ideas and discussion notes into a clear plan for this board.",
   "meetingIdea": "Idea",
   "meetingNotesMode": "Meeting notes",
@@ -849,5 +851,9 @@
   "meetingChatThinking": "Assistant is thinking...",
   "meetingInputRequired": "Enter an idea or meeting notes first.",
   "meetingInputTooLong": "Keep meeting notes under 12,000 characters.",
+  "meetingSaveToCanvas": "Save as note",
+  "meetingCopied": "Copied to clipboard.",
+  "meetingNoteTitle": "Review canvas note",
+  "meetingNoteSaved": "Note added to the canvas.",
   "meetingSuggestionsDisclaimer": "AI suggestions are not saved to the board until you review them."
 }

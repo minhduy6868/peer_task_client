@@ -4208,6 +4208,18 @@ abstract class AppLocalizations {
   /// **'Meeting assistant'**
   String get meetingAssistant;
 
+  /// No description provided for @meetingAiTab.
+  ///
+  /// In en, this message translates to:
+  /// **'AI chat'**
+  String get meetingAiTab;
+
+  /// No description provided for @meetingMembersTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get meetingMembersTab;
+
   /// No description provided for @meetingAssistantSubtitle.
   ///
   /// In en, this message translates to:
@@ -4387,6 +4399,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep meeting notes under 12,000 characters.'**
   String get meetingInputTooLong;
+
+  /// No description provided for @meetingSaveToCanvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as note'**
+  String get meetingSaveToCanvas;
+
+  /// No description provided for @meetingCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard.'**
+  String get meetingCopied;
+
+  /// No description provided for @meetingNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review canvas note'**
+  String get meetingNoteTitle;
+
+  /// No description provided for @meetingNoteSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Note added to the canvas.'**
+  String get meetingNoteSaved;
 
   /// No description provided for @meetingSuggestionsDisclaimer.
   ///

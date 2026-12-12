@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -8,11 +9,15 @@ import '../theme/app_colors.dart';
 import 'app_button.dart';
 import 'app_toast.dart';
 
+enum MeetingAssistantMode { full, planner, chat }
+
 class MeetingAssistantPanel extends ConsumerStatefulWidget {
   final String boardId;
   final List<Map<String, dynamic>> discussionNotes;
   final bool canEdit;
   final void Function(MeetingActionItem) onReviewTask;
+  final void Function(String)? onSaveNote;
+  final MeetingAssistantMode mode;
 
   const MeetingAssistantPanel({
     super.key,
@@ -20,6 +25,8 @@ class MeetingAssistantPanel extends ConsumerStatefulWidget {
     required this.discussionNotes,
     required this.canEdit,
     required this.onReviewTask,
+    this.onSaveNote,
+    this.mode = MeetingAssistantMode.full,
   });
 
   @override
@@ -133,6 +140,41 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
     }
   }
 
+  Future<void> _copyText(String value) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (mounted) {
+      AppToast.show(
+        context,
+        message: AppLocalizations.of(context)!.meetingCopied,
+      );
+    }
+  }
+
+  String _planText(MeetingPlan plan, AppLocalizations l10n) {
+    final lines = <String>[
+      l10n.meetingSummary,
+      plan.summary,
+      if (plan.decisions.isNotEmpty) ...[
+        '',
+        l10n.meetingDecisions,
+        ...plan.decisions.map((decision) => '• $decision'),
+      ],
+      if (plan.actionItems.isNotEmpty) ...[
+        '',
+        l10n.meetingActionItems,
+        ...plan.actionItems.map((item) {
+          final details = [
+            if (item.owner.isNotEmpty) item.owner,
+            if (item.dueDate.isNotEmpty) item.dueDate,
+          ].join(' · ');
+          return '• ${item.title}${details.isEmpty ? '' : ' ($details)'}'
+              '${item.description.isEmpty ? '' : '\n  ${item.description}'}';
+        }),
+      ],
+    ];
+    return lines.join('\n').trim();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -147,9 +189,29 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        if (widget.mode == MeetingAssistantMode.chat) {
+          final available = constraints.maxHeight.isFinite
+              ? constraints.maxHeight - 190
+              : 320.0;
+          return _chatSection(
+            l10n,
+            state,
+            surface,
+            text,
+            chatHeight: available < 180 ? 180 : available,
+          );
+        }
         final sideBySide = constraints.maxWidth >= 780;
         final input = _inputSection(l10n, state, surface, text);
         final output = _planSection(l10n, state, surface, text);
+        if (widget.mode == MeetingAssistantMode.planner) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [input, const SizedBox(height: 12), output],
+            ),
+          );
+        }
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 28, 20, 36),
           child: Center(
@@ -324,6 +386,26 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _sectionTitle(l10n.meetingPlanAction, text),
+          if (plan != null) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 4,
+              children: [
+                TextButton.icon(
+                  onPressed: () => _copyText(_planText(plan, l10n)),
+                  icon: const Icon(Icons.copy_rounded, size: 16),
+                  label: Text(l10n.copy),
+                ),
+                if (widget.canEdit && widget.onSaveNote != null)
+                  TextButton.icon(
+                    key: const Key('meeting-save-plan-note'),
+                    onPressed: () => widget.onSaveNote!(_planText(plan, l10n)),
+                    icon: const Icon(Icons.sticky_note_2_outlined, size: 16),
+                    label: Text(l10n.meetingSaveToCanvas),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 16),
           if (plan == null)
             Padding(
@@ -457,8 +539,9 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
     AppLocalizations l10n,
     MeetingAiState state,
     Color surface,
-    Color text,
-  ) {
+    Color text, {
+    double chatHeight = 220,
+  }) {
     return _panel(
       surface: surface,
       child: Column(
@@ -481,7 +564,7 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 220,
+            height: chatHeight,
             child: state.messages.isEmpty
                 ? Center(
                     child: Text(
@@ -521,11 +604,45 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
                                 : AppColors.surfaceVariant,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Text(
-                            message.content,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                message.content,
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              if (!isUser) ...[
+                                const SizedBox(height: 5),
+                                Wrap(
+                                  spacing: 4,
+                                  children: [
+                                    TextButton.icon(
+                                      onPressed: () =>
+                                          _copyText(message.content),
+                                      icon: const Icon(
+                                        Icons.copy_rounded,
+                                        size: 15,
+                                      ),
+                                      label: Text(l10n.copy),
+                                    ),
+                                    if (widget.canEdit &&
+                                        widget.onSaveNote != null)
+                                      TextButton.icon(
+                                        key: Key('meeting-save-answer-$index'),
+                                        onPressed: () =>
+                                            widget.onSaveNote!(message.content),
+                                        icon: const Icon(
+                                          Icons.sticky_note_2_outlined,
+                                          size: 15,
+                                        ),
+                                        label: Text(l10n.meetingSaveToCanvas),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       );

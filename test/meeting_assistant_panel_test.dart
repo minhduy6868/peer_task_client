@@ -53,6 +53,7 @@ void main() {
       tester.view.physicalSize = const Size(390, 844);
       final api = _FakeAiApi();
       MeetingActionItem? reviewed;
+      String? savedNote;
 
       await tester.pumpWidget(
         ProviderScope(
@@ -69,6 +70,7 @@ void main() {
                 ],
                 canEdit: true,
                 onReviewTask: (item) => reviewed = item,
+                onSaveNote: (text) => savedNote = text,
               ),
             ),
           ),
@@ -95,6 +97,23 @@ void main() {
       await tester.ensureVisible(review);
       await tester.tap(review);
       expect(reviewed?.title, 'Prepare demo');
+
+      final savePlan = find.byKey(const Key('meeting-save-plan-note'));
+      await tester.ensureVisible(savePlan);
+      await tester.tap(savePlan);
+      expect(savedNote, contains('The team will prepare a demo.'));
+
+      await tester.ensureVisible(find.byKey(const Key('meeting-chat-input')));
+      await tester.enterText(
+        find.byKey(const Key('meeting-chat-input')),
+        'How should we start?',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      final saveAnswer = find.byKey(const Key('meeting-save-answer-1'));
+      await tester.ensureVisible(saveAnswer);
+      await tester.tap(saveAnswer);
+      expect(savedNote, 'Start with the demo.');
       expect(tester.takeException(), isNull);
     },
   );

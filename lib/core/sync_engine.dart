@@ -94,7 +94,7 @@ class SyncEngine {
     // For canvas objects (stroke, text, shapes, cursor), don't parse as WhiteboardObject
     // Just store the raw payload - they will be rendered directly from operations
     final objectType = operation.payload['type'] as String?;
-    final canvasTypes = ['stroke', 'text', 'rectangle', 'circle', 'line', 'cursor'];
+    final canvasTypes = ['stroke', 'text', 'rectangle', 'circle', 'line', 'cursor', 'shape', 'sticky_note', 'discussion_note', 'whiteboard_page'];
     
     if (canvasTypes.contains(objectType)) {
       // Canvas objects are handled directly from operations in UI
@@ -122,7 +122,7 @@ class SyncEngine {
   void _handleUpdateObject(Operation operation) {
     final objectId = operation.payload['id'] as String;
     final objectType = operation.payload['type'] as String?;
-    final canvasTypes = ['stroke', 'text', 'rectangle', 'circle', 'line', 'cursor'];
+    final canvasTypes = ['stroke', 'text', 'rectangle', 'circle', 'line', 'cursor', 'shape', 'sticky_note', 'discussion_note', 'whiteboard_page'];
     
     // Canvas objects and tasks are handled directly from operations in UI
     if (canvasTypes.contains(objectType) || objectType == 'task') {

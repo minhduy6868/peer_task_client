@@ -80,10 +80,16 @@ lib/
 
 ## Trợ lý cuộc họp trong board
 
-Mở một board rồi chọn **Trợ lý cuộc họp** ở thanh điều hướng. Nhập ý tưởng,
-nội dung họp hoặc lấy ghi chú thảo luận của board. AI trả về tóm tắt,
-quyết định và việc cần làm; chọn **Xem lại và tạo công việc** để chỉnh sửa
-gợi ý trong hộp công việc trước khi lưu. Chat với trợ lý ngay ở cùng màn hình.
+Mở một board rồi chọn **Trợ lý cuộc họp** ở thanh điều hướng để mở thẻ
+lập kế hoạch ngay trên canvas. Nhập ý tưởng, nội dung họp hoặc lấy ghi chú
+thảo luận của board. AI trả về tóm tắt, quyết định và việc cần làm; chọn
+**Xem lại và tạo công việc** để chỉnh sửa gợi ý trước khi lưu. Chọn **Lưu
+thành ghi chú** để xem lại nội dung và xác nhận đặt ghi chú AI lên canvas.
+Có thể kéo, sửa và sao chép ghi chú này.
+
+Chat với trợ lý ở tab **Chat AI** trong thanh bên phải; tab **Thành viên**
+chứa danh sách người trong phòng. Câu trả lời của AI cũng có thể sao chép
+hoặc xác nhận lưu thành ghi chú trên canvas.
 
 Luồng kết nối: Flutter → `ApiService` (JWT) → PeerTask API
 (`/ai/meeting-plan`, `/ai/assistant/chat`) → gateway AI qua mạng riêng → Ollama.
