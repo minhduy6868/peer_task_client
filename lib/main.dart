@@ -125,8 +125,9 @@ class _MyAppState extends ConsumerState<MyApp> {
         final isAuthenticated = current.isAuthenticated;
         final path = state.matchedLocation;
         
-        // If authenticated and on login page, redirect to workspaces
-        if (isAuthenticated && (path == '/login' || path == '/')) {
+        // If authenticated and on login/register/landing page, redirect to workspaces
+        if (isAuthenticated &&
+            (path == '/login' || path == '/register' || path == '/')) {
           final storage = ref.read(storageServiceProvider);
           final lastWorkspaceId = storage.getLastWorkspace();
           if (lastWorkspaceId != null) {
@@ -137,6 +138,7 @@ class _MyAppState extends ConsumerState<MyApp> {
 
         if (path == '/' ||
             path == '/login' ||
+            path == '/register' ||
             path == '/forgot-password' ||
             path.startsWith('/reset-password')) {
           return null;
@@ -192,6 +194,11 @@ class _MyAppState extends ConsumerState<MyApp> {
             final isRegister = mode == 'register' || mode == 'signup';
             return LoginScreen(initialRegisterMode: isRegister);
           },
+        ),
+        GoRoute(
+          path: '/register',
+          builder: (context, state) =>
+              const LoginScreen(initialRegisterMode: true),
         ),
         GoRoute(
           path: '/forgot-password',

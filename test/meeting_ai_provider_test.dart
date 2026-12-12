@@ -16,6 +16,7 @@ class _FakeAiApi extends Fake implements ApiService {
     required String text,
     required bool isTranscript,
     required String language,
+    Map<String, dynamic>? context,
   }) async {
     requestedBoard = boardId;
     requestedTranscript = isTranscript;
@@ -40,6 +41,7 @@ class _FakeAiApi extends Fake implements ApiService {
     required List<Map<String, String>> messages,
     required String language,
     bool research = false,
+    Map<String, dynamic>? context,
   }) async {
     requestedBoard = boardId;
     sentMessages = messages;

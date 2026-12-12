@@ -82,6 +82,7 @@ class _FakeApiService extends Fake implements ApiService {
     required String text,
     required bool isTranscript,
     required String language,
+    Map<String, dynamic>? context,
   }) async => {
     'summary': 'Prepare a demo for the team.',
     'decisions': ['Build the main flow'],
@@ -94,6 +95,7 @@ class _FakeApiService extends Fake implements ApiService {
     required List<Map<String, String>> messages,
     required String language,
     bool research = false,
+    Map<String, dynamic>? context,
   }) async => {'reply': 'Start with the main flow.'};
 
   @override
@@ -295,9 +297,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('board-nav-meeting')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('meeting-planner-note')), findsOneWidget);
       expect(find.byKey(const Key('meeting-content-input')), findsOneWidget);
-      expect(find.byKey(const Key('meeting-chat-input')), findsOneWidget);
       await tester.tap(find.byKey(const Key('board-members-tab')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('meeting-chat-input')), findsNothing);
@@ -336,7 +336,6 @@ void main() {
       expect(find.byType(Drawer), findsOneWidget);
       await tester.tap(find.byKey(const Key('board-nav-meeting')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('meeting-planner-note')), findsOneWidget);
       expect(find.byKey(const Key('meeting-content-input')), findsOneWidget);
       expect(find.byKey(const Key('meeting-chat-input')), findsNothing);
       expect(tester.takeException(), isNull);
@@ -384,6 +383,8 @@ void main() {
         findsOneWidget,
       );
 
+      await tester.tap(find.byKey(const Key('board-ai-chat-tab')));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('meeting-chat-input')),
         'Next step?',

@@ -46,11 +46,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void didUpdateWidget(covariant LoginScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.initialRegisterMode != widget.initialRegisterMode) {
-      setState(() {
-        _isRegisterMode = widget.initialRegisterMode;
-        _submitted = false;
-        _formKey.currentState?.reset();
-      });
+      _setMode(widget.initialRegisterMode);
     }
   }
 
@@ -115,62 +111,177 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  void _switchMode() {
+  void _setMode(bool register) {
+    if (_isRegisterMode == register) return;
     setState(() {
-      _isRegisterMode = !_isRegisterMode;
+      _isRegisterMode = register;
       _submitted = false;
+      _emailController.clear();
       _passwordController.clear();
       _confirmPasswordController.clear();
+      _nameController.clear();
+      _agreeToTerms = false;
       _formKey.currentState?.reset();
     });
   }
 
-  InputDecoration _decoration({required String hint, Widget? suffix}) {
+  void _switchMode() => _setMode(!_isRegisterMode);
+
+  InputDecoration _decoration({
+    required BuildContext context,
+    required String hint,
+    required IconData prefixIcon,
+    Widget? suffix,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fillColor = isDark
+        ? const Color(0xFF1F2133)
+        : const Color(0xFFF8F9FC);
+    final borderColor = isDark
+        ? const Color(0xFF2E3148)
+        : const Color(0xFFDCE1EE);
+    final hintColor = isDark
+        ? const Color(0xFF7F84A3)
+        : const Color(0xFF94A3B8);
+    final iconColor = isDark
+        ? const Color(0xFF9498B8)
+        : const Color(0xFF64748B);
+    final focusColor = isDark ? const Color(0xFF7C6FFF) : AppColors.primaryDark;
+
     return InputDecoration(
       hintText: hint,
+      hintStyle: TextStyle(color: hintColor, fontSize: 13.5),
+      prefixIcon: Icon(prefixIcon, size: 18, color: iconColor),
       suffixIcon: suffix,
       filled: true,
-      fillColor: AppColors.surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      fillColor: fillColor,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: borderColor),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: borderColor),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.primaryDark, width: 1.5),
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: focusColor, width: 1.6),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: AppColors.error),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.error, width: 1.5),
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColors.error, width: 1.6),
       ),
     );
   }
 
-  Widget _fieldLabel(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 7),
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: AppColors.textPrimary,
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
+  Widget _fieldLabel(BuildContext context, String text) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: isDark ? const Color(0xFFE2E5F3) : const Color(0xFF1E293B),
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+        ),
       ),
-    ),
-  );
+    );
+  }
+
+  Widget _buildModeSwitcher(
+    BuildContext context,
+    AppLocalizations l10n,
+    bool isLoading,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final trackColor = isDark
+        ? const Color(0xFF11121E)
+        : const Color(0xFFF1F3F9);
+    final activeBg = isDark ? const Color(0xFF282B42) : Colors.white;
+    final activeText = isDark
+        ? const Color(0xFFF5F6FC)
+        : const Color(0xFF16142A);
+    final inactiveText = isDark
+        ? const Color(0xFF8E92B2)
+        : const Color(0xFF64748B);
+
+    Widget tab(String label, bool selected, VoidCallback onTap) {
+      return Expanded(
+        child: InkWell(
+          onTap: isLoading ? null : onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? activeBg : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: isDark ? 0.22 : 0.06,
+                        ),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? activeText : inactiveText,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: trackColor,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          tab(l10n.signIn, !_isRegisterMode, () => _setMode(false)),
+          tab(l10n.signUp, _isRegisterMode, () => _setMode(true)),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
     final l10n = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final inputTextColor = isDark
+        ? const Color(0xFFF5F6FC)
+        : const Color(0xFF16142A);
+    final mutedTextColor = isDark
+        ? const Color(0xFF9EA2BE)
+        : const Color(0xFF64748B);
+    final dividerColor = isDark
+        ? const Color(0xFF2B2D42)
+        : const Color(0xFFE5E7F0);
+    final iconColor = isDark
+        ? const Color(0xFF9EA2BE)
+        : const Color(0xFF64748B);
+    final fieldGap = _isRegisterMode ? 11.0 : 14.0;
 
     return AuthLayout(
       child: AuthCard(
@@ -180,53 +291,87 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ? AutovalidateMode.onUserInteraction
               : AutovalidateMode.disabled,
           child: Column(
+            key: ValueKey(_isRegisterMode ? 'register-form' : 'login-form'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _buildModeSwitcher(context, l10n, authState.isLoading),
+              const SizedBox(height: 16),
               AuthHeader(
                 title: _isRegisterMode ? l10n.signUp : l10n.signIn,
                 subtitle: _isRegisterMode
                     ? l10n.signUpSubtitle
                     : l10n.signInSubtitle,
               ),
-              const SizedBox(height: 25),
+              SizedBox(height: _isRegisterMode ? 14 : 18),
               if (_submitted && authState.error != null) ...[
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
-                    color: AppColors.errorLight,
-                    borderRadius: BorderRadius.circular(8),
+                    color: AppColors.error.withValues(
+                      alpha: isDark ? 0.16 : 0.1,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.error.withValues(alpha: 0.35),
+                    ),
                   ),
                   child: Text(
                     authState.error!,
-                    style: const TextStyle(color: AppColors.error),
+                    style: TextStyle(
+                      color: isDark ? const Color(0xFFFCA5A5) : AppColors.error,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 12),
               ],
               if (_isRegisterMode) ...[
-                _fieldLabel(l10n.name),
+                _fieldLabel(context, l10n.name),
                 TextFormField(
+                  key: const ValueKey('register-name-field'),
                   controller: _nameController,
+                  style: TextStyle(color: inputTextColor, fontSize: 14),
                   textInputAction: TextInputAction.next,
                   textCapitalization: TextCapitalization.words,
                   autofillHints: const [AutofillHints.name],
-                  decoration: _decoration(hint: l10n.namePlaceholder),
+                  decoration: _decoration(
+                    context: context,
+                    hint: l10n.namePlaceholder,
+                    prefixIcon: Icons.person_outline_rounded,
+                  ),
                 ),
-                const SizedBox(height: 17),
+                SizedBox(height: fieldGap),
               ],
-              _fieldLabel(l10n.email),
+              _fieldLabel(context, l10n.email),
               TextFormField(
+                key: ValueKey(
+                  _isRegisterMode ? 'register-email-field' : 'login-email-field',
+                ),
                 controller: _emailController,
+                style: TextStyle(color: inputTextColor, fontSize: 14),
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
-                decoration: _decoration(hint: l10n.emailPlaceholder),
+                decoration: _decoration(
+                  context: context,
+                  hint: l10n.emailPlaceholder,
+                  prefixIcon: Icons.mail_outline_rounded,
+                ),
                 validator: ValidatorsL10n.email(context),
               ),
-              const SizedBox(height: 17),
-              _fieldLabel(l10n.password),
+              SizedBox(height: fieldGap),
+              _fieldLabel(context, l10n.password),
               TextFormField(
+                key: ValueKey(
+                  _isRegisterMode
+                      ? 'register-password-field'
+                      : 'login-password-field',
+                ),
                 controller: _passwordController,
+                style: TextStyle(color: inputTextColor, fontSize: 14),
                 obscureText: _obscurePassword,
                 textInputAction: _isRegisterMode
                     ? TextInputAction.next
@@ -240,7 +385,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   if (!_isRegisterMode && !authState.isLoading) _submit();
                 },
                 decoration: _decoration(
+                  context: context,
                   hint: l10n.passwordPlaceholder,
+                  prefixIcon: Icons.lock_outline_rounded,
                   suffix: IconButton(
                     tooltip: _obscurePassword
                         ? l10n.showPassword
@@ -249,6 +396,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       _obscurePassword
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
+                      size: 18,
+                      color: iconColor,
                     ),
                     onPressed: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
@@ -259,10 +408,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     : ValidatorsL10n.required(context),
               ),
               if (_isRegisterMode) ...[
-                const SizedBox(height: 17),
-                _fieldLabel(l10n.confirmPassword),
+                SizedBox(height: fieldGap),
+                _fieldLabel(context, l10n.confirmPassword),
                 TextFormField(
+                  key: const ValueKey('register-confirm-password-field'),
                   controller: _confirmPasswordController,
+                  style: TextStyle(color: inputTextColor, fontSize: 14),
                   obscureText: _obscureConfirmPassword,
                   textInputAction: TextInputAction.done,
                   autofillHints: const [AutofillHints.newPassword],
@@ -270,7 +421,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     if (!authState.isLoading) _submit();
                   },
                   decoration: _decoration(
+                    context: context,
                     hint: l10n.confirmPassword,
+                    prefixIcon: Icons.verified_user_outlined,
                     suffix: IconButton(
                       tooltip: _obscureConfirmPassword
                           ? l10n.showPassword
@@ -279,6 +432,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         _obscureConfirmPassword
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
+                        size: 18,
+                        color: iconColor,
                       ),
                       onPressed: () => setState(
                         () =>
@@ -291,34 +446,48 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     _passwordController.text,
                   ),
                 ),
-                const SizedBox(height: 13),
+                const SizedBox(height: 6),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   dense: true,
+                  visualDensity: VisualDensity.compact,
                   controlAffinity: ListTileControlAffinity.leading,
                   value: _agreeToTerms,
                   activeColor: AppColors.primaryDark,
+                  checkColor: Colors.white,
                   onChanged: (value) =>
                       setState(() => _agreeToTerms = value ?? false),
                   title: Text(
                     l10n.termsAgreement,
-                    style: const TextStyle(fontSize: 12.5),
+                    style: TextStyle(fontSize: 12, color: mutedTextColor),
                   ),
                 ),
               ] else ...[
+                const SizedBox(height: 4),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     onPressed: authState.isLoading
                         ? null
                         : () => context.push('/forgot-password'),
-                    child: Text(l10n.forgotPassword),
+                    child: Text(
+                      l10n.forgotPassword,
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
                   ),
                 ),
               ],
-              const SizedBox(height: 18),
+              SizedBox(height: _isRegisterMode ? 10 : 14),
               SizedBox(
-                height: 50,
+                height: 44,
                 child: AppButton(
                   key: const Key('auth-submit-button'),
                   label: _isRegisterMode ? l10n.signUp : l10n.signIn,
@@ -328,7 +497,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onPressed: authState.isLoading ? null : _submit,
                 ),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -337,41 +506,77 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       _isRegisterMode
                           ? l10n.alreadyHaveAccount
                           : l10n.dontHaveAccount,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: mutedTextColor, fontSize: 12.5),
                     ),
                   ),
                   const SizedBox(width: 4),
                   TextButton(
                     key: const Key('auth-toggle-mode-button'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     onPressed: authState.isLoading ? null : _switchMode,
-                    child: Text(_isRegisterMode ? l10n.signIn : l10n.signUp),
+                    child: Text(
+                      _isRegisterMode ? l10n.signIn : l10n.signUp,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ],
               ),
-              const Divider(height: 30),
-              SizedBox(
-                height: 46,
-                child: AppButton(
-                  label: l10n.continueOffline,
-                  variant: ButtonVariant.outlined,
-                  color: AppColors.primaryDark,
-                  isFullWidth: true,
-                  onPressed: authState.isLoading
-                      ? null
-                      : () => context.go('/offline-username'),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Divider(height: 1, color: dividerColor),
               ),
-              if (kIsWeb) ...[
-                const SizedBox(height: 9),
-                TextButton.icon(
-                  onPressed: authState.isLoading ? null : _downloadApk,
-                  icon: const Icon(Icons.android_rounded, size: 18),
-                  label: Text(l10n.downloadAndroidApp),
-                ),
-              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 40,
+                      child: AppButton(
+                        label: l10n.continueOffline,
+                        variant: ButtonVariant.outlined,
+                        color: isDark
+                            ? const Color(0xFFA79BFF)
+                            : AppColors.primaryDark,
+                        isFullWidth: true,
+                        onPressed: authState.isLoading
+                            ? null
+                            : () => context.go('/offline-username'),
+                      ),
+                    ),
+                  ),
+                  if (kIsWeb) ...[
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      height: 40,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          side: BorderSide(color: dividerColor),
+                          foregroundColor: mutedTextColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        onPressed: authState.isLoading ? null : _downloadApk,
+                        icon: const Icon(Icons.android_rounded, size: 17),
+                        label: Text(
+                          l10n.downloadAndroidApp,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
         ),

@@ -15,6 +15,9 @@ enum MeetingAssistantMode { full, planner, chat }
 class MeetingAssistantPanel extends ConsumerStatefulWidget {
   final String boardId;
   final List<Map<String, dynamic>> discussionNotes;
+  final List<String> onlineMembers;
+  final String? boardName;
+  final int? taskCount;
   final bool canEdit;
   final void Function(MeetingActionItem) onReviewTask;
   final void Function(String)? onSaveNote;
@@ -24,6 +27,9 @@ class MeetingAssistantPanel extends ConsumerStatefulWidget {
     super.key,
     required this.boardId,
     required this.discussionNotes,
+    this.onlineMembers = const [],
+    this.boardName,
+    this.taskCount,
     required this.canEdit,
     required this.onReviewTask,
     this.onSaveNote,
@@ -48,6 +54,18 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
     _chat.dispose();
     _chatScroll.dispose();
     super.dispose();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_chatScroll.hasClients) {
+        _chatScroll.animateTo(
+          _chatScroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   void _importNotes() {
@@ -108,16 +126,19 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
             language: Localizations.localeOf(context).languageCode == 'en'
                 ? 'en'
                 : 'vi',
+            discussionNotes: widget.discussionNotes,
+            onlineMembers: widget.onlineMembers,
           );
     } catch (error) {
       if (mounted) context.showErrorSnackBar(error);
     }
   }
 
-  Future<void> _sendChat() async {
-    final value = _chat.text.trim();
+  Future<void> _sendChat([String? presetPrompt]) async {
+    final value = (presetPrompt ?? _chat.text).trim();
     if (value.isEmpty) return;
-    _chat.clear();
+    if (presetPrompt == null) _chat.clear();
+    _scrollToBottom();
     try {
       await ref
           .read(meetingAiProvider(widget.boardId).notifier)
@@ -127,18 +148,12 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
                 ? 'en'
                 : 'vi',
             research: _research,
+            discussionNotes: widget.discussionNotes,
+            onlineMembers: widget.onlineMembers,
           );
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_chatScroll.hasClients) {
-          _chatScroll.animateTo(
-            _chatScroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOut,
-          );
-        }
-      });
+      _scrollToBottom();
     } catch (error) {
-      _chat.text = value;
+      if (presetPrompt == null) _chat.text = value;
       if (mounted) context.showErrorSnackBar(error);
     }
   }
@@ -201,40 +216,63 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(meetingAiProvider(widget.boardId));
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark
-        ? Theme.of(context).colorScheme.surface
-        : AppColors.surface;
-    final text = isDark
-        ? Theme.of(context).colorScheme.onSurface
-        : AppColors.textPrimary;
+    final surface = isDark ? const Color(0xFF171825) : Colors.white;
+    final border = isDark ? const Color(0xFF2A2C40) : const Color(0xFFE5E7F0);
+    final text = isDark ? const Color(0xFFF3F4FA) : const Color(0xFF1E1B3A);
+    final muted = isDark ? const Color(0xFF9498B8) : const Color(0xFF64748B);
+
+    if (state.isChatting && state.messages.isNotEmpty) {
+      _scrollToBottom();
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
         if (widget.mode == MeetingAssistantMode.chat) {
-          final available = constraints.maxHeight.isFinite
-              ? constraints.maxHeight - 190
-              : 320.0;
-          return _chatSection(
-            l10n,
-            state,
-            surface,
-            text,
-            chatHeight: available < 180 ? 180 : available,
+          return _buildDockedChat(
+            l10n: l10n,
+            state: state,
+            isDark: isDark,
+            surface: surface,
+            border: border,
+            text: text,
+            muted: muted,
           );
         }
-        final sideBySide = constraints.maxWidth >= 780;
-        final input = _inputSection(l10n, state, surface, text);
-        final output = _planSection(l10n, state, surface, text);
+
+        final input = _inputSection(
+          l10n,
+          state,
+          isDark: isDark,
+          surface: surface,
+          border: border,
+          text: text,
+          muted: muted,
+          compact: widget.mode == MeetingAssistantMode.planner,
+        );
+        final output = _planSection(
+          l10n,
+          state,
+          isDark: isDark,
+          surface: surface,
+          border: border,
+          text: text,
+          muted: muted,
+          compact: widget.mode == MeetingAssistantMode.planner,
+        );
+
         if (widget.mode == MeetingAssistantMode.planner) {
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [input, const SizedBox(height: 12), output],
             ),
           );
         }
+
+        final sideBySide = constraints.maxWidth >= 780;
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 28, 20, 36),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1040),
@@ -247,12 +285,16 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
                         width: 38,
                         height: 38,
                         decoration: BoxDecoration(
-                          color: AppColors.primarySubtle,
-                          borderRadius: BorderRadius.circular(9),
+                          color: isDark
+                              ? const Color(0xFF28254A)
+                              : AppColors.primarySubtle,
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.auto_awesome_outlined,
-                          color: AppColors.primaryDark,
+                          color: isDark
+                              ? const Color(0xFFC4B8FF)
+                              : AppColors.primaryDark,
                           size: 20,
                         ),
                       ),
@@ -272,13 +314,9 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
                   const SizedBox(height: 8),
                   Text(
                     l10n.meetingAssistantSubtitle,
-                    style: TextStyle(
-                      color: isDark
-                          ? text.withValues(alpha: .7)
-                          : AppColors.textSecondary,
-                    ),
+                    style: TextStyle(color: muted),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                   if (sideBySide)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,7 +332,23 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
                     output,
                   ],
                   const SizedBox(height: 16),
-                  _chatSection(l10n, state, surface, text),
+                  SizedBox(
+                    height: 360,
+                    child: _panel(
+                      surface: surface,
+                      border: border,
+                      padding: EdgeInsets.zero,
+                      child: _buildDockedChat(
+                        l10n: l10n,
+                        state: state,
+                        isDark: isDark,
+                        surface: surface,
+                        border: border,
+                        text: text,
+                        muted: muted,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -304,71 +358,155 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
     );
   }
 
-  Widget _panel({required Widget child, required Color surface}) => Container(
+  Widget _panel({
+    required Widget child,
+    required Color surface,
+    required Color border,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(16),
+  }) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(20),
+    padding: padding,
     decoration: BoxDecoration(
       color: surface,
-      border: Border.all(color: AppColors.border),
-      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: border),
+      borderRadius: BorderRadius.circular(12),
     ),
     child: child,
   );
 
   Widget _sectionTitle(String value, Color text) => Text(
     value,
-    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: text),
+    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: text),
   );
+
+  InputDecoration _inputDecoration({
+    required String hint,
+    required bool isDark,
+    required Color border,
+    required Color muted,
+  }) {
+    final fill = isDark ? const Color(0xFF1F2133) : const Color(0xFFF8F9FC);
+    final focus = isDark ? const Color(0xFF7C6FFF) : AppColors.primaryDark;
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: muted, fontSize: 13),
+      filled: true,
+      fillColor: fill,
+      isDense: true,
+      alignLabelWithHint: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: focus, width: 1.5),
+      ),
+    );
+  }
 
   Widget _inputSection(
     AppLocalizations l10n,
-    MeetingAiState state,
-    Color surface,
-    Color text,
-  ) {
+    MeetingAiState state, {
+    required bool isDark,
+    required Color surface,
+    required Color border,
+    required Color text,
+    required Color muted,
+    bool compact = false,
+  }) {
     return _panel(
       surface: surface,
+      border: border,
+      padding: EdgeInsets.all(compact ? 14 : 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _sectionTitle(l10n.meetingInputLabel, text),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
-            runSpacing: 8,
+            runSpacing: 6,
             children: [
               ChoiceChip(
-                label: Text(l10n.meetingIdea),
+                label: Text(
+                  l10n.meetingIdea,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: !_isTranscript ? Colors.white : text,
+                  ),
+                ),
                 selected: !_isTranscript,
+                selectedColor: AppColors.primaryDark,
+                backgroundColor: isDark
+                    ? const Color(0xFF232538)
+                    : const Color(0xFFF1F3F9),
+                side: BorderSide(color: border),
+                showCheckmark: false,
                 onSelected: (_) => setState(() => _isTranscript = false),
               ),
               ChoiceChip(
-                label: Text(l10n.meetingNotesMode),
+                label: Text(
+                  l10n.meetingNotesMode,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: _isTranscript ? Colors.white : text,
+                  ),
+                ),
                 selected: _isTranscript,
+                selectedColor: AppColors.primaryDark,
+                backgroundColor: isDark
+                    ? const Color(0xFF232538)
+                    : const Color(0xFFF1F3F9),
+                side: BorderSide(color: border),
+                showCheckmark: false,
                 onSelected: (_) => setState(() => _isTranscript = true),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           TextField(
             key: const Key('meeting-content-input'),
             controller: _content,
-            maxLines: 8,
-            minLines: 6,
+            style: TextStyle(color: text, fontSize: 13.5, height: 1.45),
+            maxLines: compact ? 5 : 8,
+            minLines: compact ? 4 : 6,
             maxLength: 12000,
-            decoration: InputDecoration(
-              hintText: _isTranscript
+            decoration: _inputDecoration(
+              hint: _isTranscript
                   ? l10n.meetingTranscriptHint
                   : l10n.meetingIdeaHint,
-              alignLabelWithHint: true,
-              border: const OutlineInputBorder(),
-            ),
+              isDark: isDark,
+              border: border,
+              muted: muted,
+            ).copyWith(counterStyle: TextStyle(fontSize: 11, color: muted)),
           ),
           if (widget.discussionNotes.isNotEmpty)
-            TextButton.icon(
-              onPressed: _importNotes,
-              icon: const Icon(Icons.notes_rounded, size: 18),
-              label: Text(l10n.meetingImportNotes),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: _importNotes,
+                icon: const Icon(Icons.notes_rounded, size: 16),
+                label: Text(
+                  l10n.meetingImportNotes,
+                  style: const TextStyle(fontSize: 12.5),
+                ),
+              ),
             ),
           const SizedBox(height: 10),
           AppButton(
@@ -377,17 +515,15 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
                 ? l10n.meetingPlanning
                 : l10n.meetingPlanAction,
             icon: Icons.auto_awesome_outlined,
+            color: AppColors.primaryDark,
             isLoading: state.isPlanning,
             isFullWidth: true,
             onPressed: state.isPlanning ? null : _createPlan,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             l10n.meetingSuggestionsDisclaimer,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 11.5, color: muted),
           ),
         ],
       ),
@@ -396,159 +532,198 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
 
   Widget _planSection(
     AppLocalizations l10n,
-    MeetingAiState state,
-    Color surface,
-    Color text,
-  ) {
+    MeetingAiState state, {
+    required bool isDark,
+    required Color surface,
+    required Color border,
+    required Color text,
+    required Color muted,
+    bool compact = false,
+  }) {
     final plan = state.plan;
     return _panel(
       surface: surface,
+      border: border,
+      padding: EdgeInsets.all(compact ? 14 : 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle(l10n.meetingPlanAction, text),
-          if (plan != null) ...[
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 4,
-              children: [
-                TextButton.icon(
+          Row(
+            children: [
+              Expanded(child: _sectionTitle(l10n.meetingPlanAction, text)),
+              if (plan != null) ...[
+                IconButton(
+                  tooltip: l10n.copy,
+                  visualDensity: VisualDensity.compact,
                   onPressed: () => _copyText(_planText(plan, l10n)),
-                  icon: const Icon(Icons.copy_rounded, size: 16),
-                  label: Text(l10n.copy),
+                  icon: Icon(Icons.copy_rounded, size: 16, color: muted),
                 ),
                 if (widget.canEdit && widget.onSaveNote != null)
                   TextButton.icon(
                     key: const Key('meeting-save-plan-note'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     onPressed: () => widget.onSaveNote!(_planText(plan, l10n)),
-                    icon: const Icon(Icons.sticky_note_2_outlined, size: 16),
-                    label: Text(l10n.meetingSaveToCanvas),
+                    icon: const Icon(Icons.sticky_note_2_outlined, size: 15),
+                    label: Text(
+                      l10n.meetingSaveToCanvas,
+                      style: const TextStyle(fontSize: 12),
+                    ),
                   ),
               ],
-            ),
-          ],
-          const SizedBox(height: 16),
+            ],
+          ),
+          const SizedBox(height: 12),
           if (plan == null)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 48),
+              padding: EdgeInsets.symmetric(vertical: compact ? 22 : 40),
               child: Center(
                 child: Column(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.fact_check_outlined,
-                      size: 38,
-                      color: AppColors.primaryLight,
+                      size: 32,
+                      color: isDark
+                          ? const Color(0xFF6B6E94)
+                          : AppColors.primaryLight,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     Text(
                       l10n.meetingPlanEmpty,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: muted, fontSize: 12.5),
                     ),
                   ],
                 ),
               ),
             )
           else ...[
-            _resultHeading(l10n.meetingSummary),
-            Text(plan.summary, style: TextStyle(color: text, height: 1.5)),
-            const Divider(height: 32),
-            _resultHeading(l10n.meetingDecisions),
+            _resultHeading(l10n.meetingSummary, isDark),
+            Text(
+              plan.summary,
+              style: TextStyle(color: text, fontSize: 13.5, height: 1.5),
+            ),
+            Divider(height: 24, color: border),
+            _resultHeading(l10n.meetingDecisions, isDark),
             if (plan.decisions.isEmpty)
               Text(
                 l10n.meetingNoDecisions,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: muted, fontSize: 13),
               )
             else
               ...plan.decisions.map(
                 (decision) => Padding(
-                  padding: const EdgeInsets.only(bottom: 7),
+                  padding: const EdgeInsets.only(bottom: 6),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.check_rounded,
-                        size: 18,
-                        color: AppColors.primaryDark,
+                        size: 16,
+                        color: isDark
+                            ? const Color(0xFF9F8CFF)
+                            : AppColors.primaryDark,
                       ),
-                      const SizedBox(width: 7),
-                      Expanded(child: Text(decision)),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          decision,
+                          style: TextStyle(color: text, fontSize: 13),
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
-            const Divider(height: 32),
-            _resultHeading(l10n.meetingActionItems),
+            Divider(height: 24, color: border),
+            _resultHeading(l10n.meetingActionItems, isDark),
             if (plan.actionItems.isEmpty)
               Text(
                 l10n.meetingNoActions,
-                style: const TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: muted, fontSize: 13),
               )
             else
-              ...plan.actionItems.map((item) => _actionItem(l10n, item)),
+              ...plan.actionItems.map(
+                (item) => _actionItem(l10n, item, isDark, text, muted, border),
+              ),
           ],
         ],
       ),
     );
   }
 
-  Widget _resultHeading(String label) => Padding(
-    padding: const EdgeInsets.only(bottom: 9),
+  Widget _resultHeading(String label, bool isDark) => Padding(
+    padding: const EdgeInsets.only(bottom: 7),
     child: Text(
       label,
       style: TextStyle(
-        fontSize: 13,
+        fontSize: 12.5,
         fontWeight: FontWeight.w700,
-        color: Theme.of(context).brightness == Brightness.dark
-            ? AppColors.primaryLight
-            : AppColors.primaryDark,
+        color: isDark ? const Color(0xFFC4B8FF) : AppColors.primaryDark,
       ),
     ),
   );
 
-  Widget _actionItem(AppLocalizations l10n, MeetingActionItem item) {
+  Widget _actionItem(
+    AppLocalizations l10n,
+    MeetingActionItem item,
+    bool isDark,
+    Color text,
+    Color muted,
+    Color border,
+  ) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 9),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: AppColors.primarySubtle,
-        borderRadius: BorderRadius.circular(8),
+        color: isDark ? const Color(0xFF1F2133) : const Color(0xFFF6F5FF),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             item.title,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              fontSize: 13.5,
+              color: text,
             ),
           ),
           if (item.description.isNotEmpty) ...[
-            const SizedBox(height: 5),
+            const SizedBox(height: 4),
             Text(
               item.description,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textPrimary,
-              ),
+              style: TextStyle(fontSize: 12.5, color: muted, height: 1.4),
             ),
           ],
-          const SizedBox(height: 7),
+          const SizedBox(height: 6),
           Text(
             '${l10n.meetingSuggestedOwner}: ${item.owner.isEmpty ? l10n.meetingUnknownOwner : item.owner}'
-            '  ·  ${l10n.meetingDue}: ${item.dueDate.isEmpty ? l10n.meetingUnknownDue : item.dueDate}',
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
+            ' · ${l10n.meetingDue}: ${item.dueDate.isEmpty ? l10n.meetingUnknownDue : item.dueDate}',
+            style: TextStyle(fontSize: 11.5, color: muted),
           ),
           if (widget.canEdit) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             TextButton.icon(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               onPressed: () => widget.onReviewTask(item),
-              icon: const Icon(Icons.add_task_rounded, size: 17),
-              label: Text(l10n.meetingReviewTask),
+              icon: const Icon(Icons.add_task_rounded, size: 15),
+              label: Text(
+                l10n.meetingReviewTask,
+                style: const TextStyle(fontSize: 12),
+              ),
             ),
           ],
         ],
@@ -556,200 +731,538 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
     );
   }
 
-  Widget _chatSection(
-    AppLocalizations l10n,
-    MeetingAiState state,
-    Color surface,
-    Color text, {
-    double chatHeight = 220,
+  Widget _buildDockedChat({
+    required AppLocalizations l10n,
+    required MeetingAiState state,
+    required bool isDark,
+    required Color surface,
+    required Color border,
+    required Color text,
+    required Color muted,
   }) {
-    return _panel(
-      surface: surface,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    final isVi = Localizations.localeOf(context).languageCode != 'en';
+    final quickPrompts = isVi
+        ? const [
+            'Tóm tắt các task hiện tại trên bảng này giúp tôi',
+            'Đề xuất 3 việc cần làm đầu tiên cho bảng này',
+            'Rà soát tiến độ và việc ưu tiên cao nhất',
+          ]
+        : const [
+            'Summarize the current tasks on this board',
+            'Suggest 3 starter tasks for this board',
+            'Review progress and top priorities',
+          ];
+
+    final showThinkingRow =
+        state.isChatting &&
+        (state.messages.isEmpty || state.messages.last.role == 'user');
+
+    return Column(
+      children: [
+        // Compact header with live board context badge + Wiki toggle + Clear
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: border)),
+          ),
+          child: Row(
             children: [
-              Expanded(child: _sectionTitle(l10n.meetingChatTitle, text)),
-              IconButton(
-                key: const Key('meeting-research-toggle'),
-                tooltip: l10n.meetingResearchToggle,
-                onPressed: state.isChatting
-                    ? null
-                    : () => setState(() => _research = !_research),
-                icon: Icon(
-                  Icons.travel_explore_rounded,
-                  size: 19,
-                  color: _research ? AppColors.primaryDark : null,
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF232540)
+                        : const Color(0xFFF3F0FF),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF22C55E),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          isVi
+                              ? 'Ngữ cảnh bảng · Trực tiếp'
+                              : 'Board context · Live',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? const Color(0xFFC4B8FF)
+                                : AppColors.primaryDark,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Tooltip(
+                message: l10n.meetingResearchToggle,
+                child: InkWell(
+                  key: const Key('meeting-research-toggle'),
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: state.isChatting
+                      ? null
+                      : () => setState(() => _research = !_research),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _research
+                          ? AppColors.primaryDark.withValues(
+                              alpha: isDark ? 0.35 : 0.14,
+                            )
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: _research ? AppColors.primary : border,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.travel_explore_rounded,
+                          size: 14,
+                          color: _research
+                              ? (isDark
+                                    ? const Color(0xFFC4B8FF)
+                                    : AppColors.primaryDark)
+                              : muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Wiki',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: _research
+                                ? (isDark
+                                      ? const Color(0xFFC4B8FF)
+                                      : AppColors.primaryDark)
+                                : muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
               if (state.messages.isNotEmpty)
                 IconButton(
                   tooltip: l10n.meetingClearChat,
+                  visualDensity: VisualDensity.compact,
                   onPressed: state.isChatting
                       ? null
                       : () => ref
                             .read(meetingAiProvider(widget.boardId).notifier)
                             .clearChat(),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 19),
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    size: 17,
+                    color: muted,
+                  ),
                 ),
             ],
           ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: chatHeight,
-            child: state.messages.isEmpty
-                ? Center(
-                    child: Text(
-                      l10n.meetingChatEmpty,
-                      style: const TextStyle(color: AppColors.textSecondary),
-                    ),
-                  )
-                : ListView.builder(
-                    controller: _chatScroll,
-                    itemCount:
-                        state.messages.length + (state.isChatting ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == state.messages.length) {
-                        return Text(
-                          l10n.meetingChatThinking,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                          ),
-                        );
-                      }
-                      final message = state.messages[index];
-                      final isUser = message.role == 'user';
-                      return Align(
-                        alignment: isUser
-                            ? Alignment.centerRight
-                            : Alignment.centerLeft,
-                        child: Container(
-                          constraints: const BoxConstraints(maxWidth: 600),
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 9,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isUser
-                                ? AppColors.primarySubtle
-                                : AppColors.surfaceVariant,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                message.content,
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
+        ),
+
+        // Messages area
+        Expanded(
+          child: state.messages.isEmpty
+              ? SingleChildScrollView(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0xFF1D1F30)
+                              : const Color(0xFFF8F7FF),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.auto_awesome_rounded,
+                                  size: 16,
+                                  color: isDark
+                                      ? const Color(0xFFC4B8FF)
+                                      : AppColors.primaryDark,
                                 ),
-                              ),
-                              if (!isUser && message.sources.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  l10n.meetingSources,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
+                                const SizedBox(width: 7),
+                                Expanded(
+                                  child: Text(
+                                    l10n.meetingChatTitle,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: text,
+                                    ),
                                   ),
                                 ),
-                                for (final source in message.sources)
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              l10n.meetingChatEmpty,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: muted,
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        isVi ? 'Gợi ý hỏi nhanh' : 'Quick prompts',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: muted,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      for (final prompt in quickPrompts)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 7),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: state.isChatting
+                                ? null
+                                : () => _sendChat(prompt),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 9,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0xFF1F2133)
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: border),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.subdirectory_arrow_right_rounded,
+                                    size: 14,
+                                    color: isDark
+                                        ? const Color(0xFF9F8CFF)
+                                        : AppColors.primaryDark,
+                                  ),
+                                  const SizedBox(width: 7),
+                                  Expanded(
+                                    child: Text(
+                                      prompt,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: text,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                )
+              : ListView.builder(
+                  controller: _chatScroll,
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  itemCount: state.messages.length + (showThinkingRow ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == state.messages.length) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: isDark
+                                    ? const Color(0xFFC4B8FF)
+                                    : AppColors.primaryDark,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              l10n.meetingChatThinking,
+                              style: TextStyle(fontSize: 12.5, color: muted),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                    final message = state.messages[index];
+                    final isUser = message.role == 'user';
+                    final isStreamingLast =
+                        state.isChatting &&
+                        !isUser &&
+                        index == state.messages.length - 1;
+
+                    return Align(
+                      alignment: isUser
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 300),
+                        margin: const EdgeInsets.only(bottom: 9),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isUser
+                              ? (isDark
+                                    ? const Color(0xFF342E73)
+                                    : const Color(0xFF5B4CF0))
+                              : (isDark
+                                    ? const Color(0xFF1F2133)
+                                    : const Color(0xFFF4F6FA)),
+                          borderRadius: BorderRadius.only(
+                            topLeft: const Radius.circular(12),
+                            topRight: const Radius.circular(12),
+                            bottomLeft: Radius.circular(isUser ? 12 : 4),
+                            bottomRight: Radius.circular(isUser ? 4 : 12),
+                          ),
+                          border: isUser ? null : Border.all(color: border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              message.content,
+                              style: TextStyle(
+                                color: isUser ? Colors.white : text,
+                                fontSize: 13,
+                                height: 1.45,
+                              ),
+                            ),
+                            if (isStreamingLast) ...[
+                              const SizedBox(height: 4),
+                              SizedBox(
+                                width: 12,
+                                height: 12,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.8,
+                                  color: isDark
+                                      ? const Color(0xFFC4B8FF)
+                                      : AppColors.primaryDark,
+                                ),
+                              ),
+                            ],
+                            if (!isUser && message.sources.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                l10n.meetingSources,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 11.5,
+                                  color: muted,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              for (final source in message.sources)
+                                InkWell(
+                                  onTap: () => _openSource(source),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 2,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.open_in_new_rounded,
+                                          size: 13,
+                                          color: isDark
+                                              ? const Color(0xFF9F8CFF)
+                                              : AppColors.primaryDark,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Expanded(
+                                          child: Text(
+                                            source.title,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: isDark
+                                                  ? const Color(0xFFC4B8FF)
+                                                  : AppColors.primaryDark,
+                                              decoration:
+                                                  TextDecoration.underline,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                            ],
+                            if (!isUser && !isStreamingLast) ...[
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                children: [
                                   InkWell(
-                                    onTap: () => _openSource(source),
+                                    borderRadius: BorderRadius.circular(6),
+                                    onTap: () => _copyText(
+                                      _answerWithSources(message),
+                                    ),
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
                                         vertical: 3,
                                       ),
                                       child: Row(
+                                        mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const Icon(
-                                            Icons.open_in_new_rounded,
-                                            size: 14,
+                                          Icon(
+                                            Icons.copy_rounded,
+                                            size: 13,
+                                            color: muted,
                                           ),
-                                          const SizedBox(width: 5),
-                                          Expanded(
-                                            child: Text(
-                                              source.title,
-                                              style: const TextStyle(
-                                                decoration:
-                                                    TextDecoration.underline,
-                                              ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            l10n.copy,
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              color: muted,
+                                              fontWeight: FontWeight.w500,
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
                                   ),
-                              ],
-                              if (!isUser) ...[
-                                const SizedBox(height: 5),
-                                Wrap(
-                                  spacing: 4,
-                                  children: [
-                                    TextButton.icon(
-                                      onPressed: () => _copyText(
+                                  if (widget.canEdit &&
+                                      widget.onSaveNote != null)
+                                    InkWell(
+                                      key: Key('meeting-save-answer-$index'),
+                                      borderRadius: BorderRadius.circular(6),
+                                      onTap: () => widget.onSaveNote!(
                                         _answerWithSources(message),
                                       ),
-                                      icon: const Icon(
-                                        Icons.copy_rounded,
-                                        size: 15,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 3,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.sticky_note_2_outlined,
+                                              size: 13,
+                                              color: muted,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              l10n.meetingSaveToCanvas,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: muted,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                      label: Text(l10n.copy),
                                     ),
-                                    if (widget.canEdit &&
-                                        widget.onSaveNote != null)
-                                      TextButton.icon(
-                                        key: Key('meeting-save-answer-$index'),
-                                        onPressed: () => widget.onSaveNote!(
-                                          _answerWithSources(message),
-                                        ),
-                                        icon: const Icon(
-                                          Icons.sticky_note_2_outlined,
-                                          size: 15,
-                                        ),
-                                        label: Text(l10n.meetingSaveToCanvas),
-                                      ),
-                                  ],
-                                ),
-                              ],
+                                ],
+                              ),
                             ],
-                          ),
+                          ],
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+
+        // Input composer
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: border)),
           ),
-          const SizedBox(height: 12),
-          Row(
+          child: Row(
             children: [
               Expanded(
                 child: TextField(
                   key: const Key('meeting-chat-input'),
                   controller: _chat,
+                  style: TextStyle(color: text, fontSize: 13.5),
                   enabled: !state.isChatting,
                   maxLength: 10000,
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => _sendChat(),
-                  decoration: InputDecoration(
-                    hintText: l10n.meetingChatHint,
-                    counterText: '',
-                    border: const OutlineInputBorder(),
-                    isDense: true,
-                  ),
+                  decoration: _inputDecoration(
+                    hint: l10n.meetingChatHint,
+                    isDark: isDark,
+                    border: border,
+                    muted: muted,
+                  ).copyWith(counterText: ''),
                 ),
               ),
               const SizedBox(width: 8),
-              IconButton.filled(
-                key: const Key('meeting-chat-send'),
-                tooltip: l10n.meetingSend,
-                onPressed: state.isChatting ? null : _sendChat,
-                icon: const Icon(Icons.send_rounded, size: 19),
+              SizedBox(
+                width: 38,
+                height: 38,
+                child: IconButton(
+                  key: const Key('meeting-chat-send'),
+                  tooltip: l10n.meetingSend,
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.primaryDark,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: AppColors.primaryDark.withValues(
+                      alpha: 0.4,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onPressed: state.isChatting ? null : () => _sendChat(),
+                  icon: const Icon(Icons.arrow_upward_rounded, size: 19),
+                ),
               ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

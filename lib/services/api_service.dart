@@ -8,6 +8,7 @@ import '../models/board/board.dart';
 import '../models/api_error.dart';
 import 'storage_service.dart';
 import 'config_service.dart';
+import 'sse_client.dart';
 
 /// PeerTask API Service
 /// 
@@ -347,11 +348,13 @@ class ApiService {
     required String text,
     required bool isTranscript,
     required String language,
+    Map<String, dynamic>? context,
   }) async {
     final response = await _post('/ai/meeting-plan', {
       'board_id': boardId,
       isTranscript ? 'transcript' : 'idea': text,
       'language': language,
+      if (context != null) 'context': context,
     }, timeout: const Duration(seconds: 125));
     return Map<String, dynamic>.from(_handleResponse(response));
   }
@@ -361,14 +364,41 @@ class ApiService {
     required List<Map<String, String>> messages,
     required String language,
     bool research = false,
+    Map<String, dynamic>? context,
   }) async {
     final response = await _post('/ai/assistant/chat', {
       'board_id': boardId,
       'messages': messages,
       'language': language,
       if (research) 'research': true,
+      if (context != null) 'context': context,
     }, timeout: const Duration(seconds: 125));
     return Map<String, dynamic>.from(_handleResponse(response));
+  }
+
+  Stream<Map<String, dynamic>> streamMeetingAssistant({
+    required String boardId,
+    required List<Map<String, String>> messages,
+    required String language,
+    bool research = false,
+    Map<String, dynamic>? context,
+  }) {
+    final uri = Uri.parse('$baseUrl/ai/assistant/chat/stream');
+    final headers = <String, String>{
+      ..._headers,
+      'Accept': 'text/event-stream',
+    };
+    return postSseEvents(
+      uri: uri,
+      headers: headers,
+      body: {
+        'board_id': boardId,
+        'messages': messages,
+        'language': language,
+        if (research) 'research': true,
+        if (context != null) 'context': context,
+      },
+    );
   }
 
   Future<http.Response> _put(String endpoint, Map<String, dynamic> body) async {

@@ -13,52 +13,89 @@ class AuthLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF0E0F18) : const Color(0xFFF6F7FB);
+    final headerBg = isDark
+        ? const Color(0xFF0E0F18).withValues(alpha: 0.94)
+        : const Color(0xFFF6F7FB).withValues(alpha: 0.94);
+    final borderColor = isDark
+        ? const Color(0xFF232538)
+        : const Color(0xFFE5E7F0);
+    final brandTextColor = isDark
+        ? const Color(0xFFF5F6FC)
+        : const Color(0xFF141226);
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: bgColor,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 900;
+            final wide = constraints.maxWidth >= 920;
             final tiny = constraints.maxWidth < 360;
+            final compactHeight = constraints.maxHeight < 700;
+
             return Column(
               children: [
-                Padding(
+                Container(
+                  decoration: BoxDecoration(
+                    color: headerBg,
+                    border: Border(bottom: BorderSide(color: borderColor)),
+                  ),
                   padding: EdgeInsets.symmetric(
-                    horizontal: wide ? 40 : 20,
-                    vertical: wide ? 22 : 12,
+                    horizontal: wide ? 36 : 18,
+                    vertical: compactHeight ? 10 : 14,
                   ),
                   child: Row(
                     children: [
                       InkWell(
                         onTap: () => context.go('/'),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(10),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 2,
+                            vertical: 3,
+                          ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Container(
-                                width: 34,
-                                height: 34,
+                                width: 32,
+                                height: 32,
                                 decoration: BoxDecoration(
-                                  color: AppColors.brandPurple,
-                                  borderRadius: BorderRadius.circular(8),
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFF5B4CF0),
+                                      Color(0xFF7C6FFF),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  borderRadius: BorderRadius.circular(9),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(
+                                        0xFF5B4CF0,
+                                      ).withValues(alpha: 0.28),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
                                 ),
                                 child: const Icon(
-                                  Icons.view_kanban_rounded,
-                                  color: AppColors.surface,
-                                  size: 22,
+                                  Icons.grid_view_rounded,
+                                  color: Colors.white,
+                                  size: 18,
                                 ),
                               ),
                               if (!tiny) ...[
                                 const SizedBox(width: 10),
-                                const Text(
+                                Text(
                                   'PeerTask',
                                   style: TextStyle(
-                                    fontSize: 19,
+                                    fontSize: 18,
                                     fontWeight: FontWeight.w800,
-                                    color: AppColors.textPrimary,
-                                    letterSpacing: -.4,
+                                    color: brandTextColor,
+                                    letterSpacing: -0.4,
                                   ),
                                 ),
                               ],
@@ -73,22 +110,26 @@ class AuthLayout extends StatelessWidget {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      wide ? 40 : 16,
-                      wide ? 28 : 16,
-                      wide ? 40 : 16,
-                      36,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: wide ? 36 : 16,
+                      vertical: compactHeight ? 16 : 28,
                     ),
                     child: Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1120),
+                        constraints: const BoxConstraints(maxWidth: 1080),
                         child: wide
                             ? Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Expanded(child: _Showcase(l10n: l10n)),
-                                  const SizedBox(width: 48),
-                                  Expanded(child: child),
+                                  Expanded(
+                                    flex: 11,
+                                    child: _ExecutiveShowcase(
+                                      l10n: l10n,
+                                      compactHeight: compactHeight,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 32),
+                                  Expanded(flex: 10, child: child),
                                 ],
                               )
                             : child,
@@ -105,95 +146,228 @@ class AuthLayout extends StatelessWidget {
   }
 }
 
-class _Showcase extends StatelessWidget {
+class _ExecutiveShowcase extends StatelessWidget {
   final AppLocalizations l10n;
+  final bool compactHeight;
 
-  const _Showcase({required this.l10n});
+  const _ExecutiveShowcase({
+    required this.l10n,
+    required this.compactHeight,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+
     return Container(
-      constraints: const BoxConstraints(minHeight: 610),
-      padding: const EdgeInsets.all(38),
+      padding: EdgeInsets.all(compactHeight ? 28 : 34),
       decoration: BoxDecoration(
-        color: AppColors.primarySubtle,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF14112E), Color(0xFF1F1A4B), Color(0xFF2B2268)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF14112E).withValues(alpha: 0.24),
+            blurRadius: 32,
+            offset: const Offset(0, 14),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.authShowcaseCaption,
-                style: const TextStyle(
-                  color: AppColors.primaryDark,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 13,
+                  color: Color(0xFFC4B8FF),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                l10n.authShowcaseTitle,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 37,
-                  height: 1.14,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -1.2,
+                const SizedBox(width: 6),
+                Text(
+                  l10n.authShowcaseCaption,
+                  style: const TextStyle(
+                    color: Color(0xFFE9E5FF),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.authShowcaseBody,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 15,
-                  height: 1.55,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
+          SizedBox(height: compactHeight ? 14 : 18),
+          Text(
+            l10n.authShowcaseTitle,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: compactHeight ? 30 : 34,
+              height: 1.15,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.9,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            l10n.authShowcaseBody,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.78),
+              fontSize: 14,
+              height: 1.5,
+            ),
+          ),
+          SizedBox(height: compactHeight ? 20 : 26),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(22),
+            padding: EdgeInsets.all(compactHeight ? 16 : 20),
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.border),
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Icon(
-                      Icons.space_dashboard_outlined,
-                      color: AppColors.primaryDark,
-                      size: 19,
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.24),
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: const Icon(
+                        Icons.space_dashboard_outlined,
+                        color: Color(0xFFD9D2FF),
+                        size: 16,
+                      ),
                     ),
-                    const SizedBox(width: 9),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         l10n.authShowcaseBoard,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF22C55E).withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text(
+                        'LIVE',
+                        style: TextStyle(
+                          color: Color(0xFF86EFAC),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const Divider(height: 30),
-                _PreviewRow(number: '01', label: l10n.authShowcaseTaskOne),
-                const SizedBox(height: 14),
-                _PreviewRow(number: '02', label: l10n.authShowcaseTaskTwo),
-                const SizedBox(height: 14),
-                _PreviewRow(number: '03', label: l10n.authShowcaseTaskThree),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    vertical: compactHeight ? 12 : 14,
+                  ),
+                  child: Divider(
+                    height: 1,
+                    color: Colors.white.withValues(alpha: 0.12),
+                  ),
+                ),
+                _PreviewRow(
+                  number: '01',
+                  label: l10n.authShowcaseTaskOne,
+                  statusColor: const Color(0xFF4ADE80),
+                ),
+                const SizedBox(height: 10),
+                _PreviewRow(
+                  number: '02',
+                  label: l10n.authShowcaseTaskTwo,
+                  statusColor: const Color(0xFF60A5FA),
+                ),
+                const SizedBox(height: 10),
+                _PreviewRow(
+                  number: '03',
+                  label: l10n.authShowcaseTaskThree,
+                  statusColor: const Color(0xFFC084FC),
+                ),
               ],
+            ),
+          ),
+          SizedBox(height: compactHeight ? 16 : 22),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _CapabilityChip(
+                icon: Icons.bolt_rounded,
+                label: isVi ? 'Đồng bộ thời gian thực' : 'Real-time CRDT Sync',
+              ),
+              _CapabilityChip(
+                icon: Icons.auto_awesome_outlined,
+                label: isVi ? 'Trợ lý AI ngữ cảnh' : 'Context-Aware AI',
+              ),
+              _CapabilityChip(
+                icon: Icons.headset_mic_outlined,
+                label: 'WebRTC P2P',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CapabilityChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _CapabilityChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: const Color(0xFFC4B8FF)),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.88),
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -205,38 +379,53 @@ class _Showcase extends StatelessWidget {
 class _PreviewRow extends StatelessWidget {
   final String number;
   final String label;
+  final Color statusColor;
 
-  const _PreviewRow({required this.number, required this.label});
+  const _PreviewRow({
+    required this.number,
+    required this.label,
+    required this.statusColor,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         Container(
-          width: 30,
-          height: 30,
+          width: 26,
+          height: 26,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: AppColors.primarySubtle,
+            color: Colors.white.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(7),
           ),
           child: Text(
             number,
             style: const TextStyle(
-              color: AppColors.primaryDark,
+              color: Color(0xFFD9D2FF),
               fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 11),
         Expanded(
           child: Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
+            style: const TextStyle(
+              color: Color(0xFFF3F4FA),
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
           ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
         ),
       ],
     );
