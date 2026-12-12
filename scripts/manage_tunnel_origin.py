@@ -30,7 +30,12 @@ def cloudflare(method, config=None):
         with urllib.request.urlopen(request, timeout=15) as response:
             result = json.load(response)
     except urllib.error.HTTPError as error:
-        raise RuntimeError(f'Cloudflare API returned HTTP {error.code}') from None
+        try:
+            errors = json.load(error).get('errors', [])
+            details = [(item.get('code'), item.get('message')) for item in errors]
+        except (ValueError, AttributeError):
+            details = []
+        raise RuntimeError(f'Cloudflare API returned HTTP {error.code}: {details}') from None
     if not result.get('success'):
         raise RuntimeError('Cloudflare API rejected the configuration request')
     return result['result']
