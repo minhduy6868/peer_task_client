@@ -2431,9 +2431,14 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
       width: width,
       height: height,
       child: Material(
-        elevation: 5,
-        color: isDark ? const Color(0xFF302A1D) : const Color(0xFFFFF7D6),
-        borderRadius: BorderRadius.circular(10),
+        elevation: 4,
+        color: isDark ? const Color(0xFF1F2133) : const Color(0xFFF6F5FF),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: isDark ? const Color(0xFF343754) : const Color(0xFFDCD6FF),
+          ),
+        ),
         child: Column(
           children: [
             GestureDetector(
@@ -2467,7 +2472,9 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        l10n.meetingAssistant,
+                        Localizations.localeOf(context).languageCode == 'en'
+                            ? 'AI Note'
+                            : 'Ghi chú AI',
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 12,
@@ -2491,6 +2498,19 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.edit_outlined, size: 16),
                         onPressed: () => _reviewAndSaveAiNote(noteText, note),
+                      ),
+                    if (canEdit)
+                      IconButton(
+                        tooltip: l10n.delete,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                        onPressed: () {
+                          ref.read(whiteboardProvider.notifier).createOperation(
+                            OperationType.deleteObject,
+                            {'id': id},
+                            shouldSaveBackend: true,
+                          );
+                        },
                       ),
                   ],
                 ),
