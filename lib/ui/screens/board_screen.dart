@@ -2441,8 +2441,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
   ) {
     final id = note['id'] as String;
     final noteText = note['text'] as String? ?? '';
-    final width = math.min(300.0, constraints.maxWidth - 16);
-    final height = math.min(220.0, constraints.maxHeight - 80);
+    final width = math.min(340.0, constraints.maxWidth - 16);
+    final height = math.min(260.0, constraints.maxHeight - 80);
     final initial = Offset(
       (note['x'] as num?)?.toDouble() ?? 32,
       (note['y'] as num?)?.toDouble() ?? 130,
@@ -2550,17 +2550,264 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
-                child: SelectableText(
-                  noteText,
-                  style: const TextStyle(fontSize: 13, height: 1.4),
-                ),
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+                child: _buildFormattedAiNoteBody(noteText, isDark),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Widget _buildFormattedAiNoteBody(String noteText, bool isDark) {
+    final textColor = isDark
+        ? const Color(0xFFE8EAFA)
+        : const Color(0xFF1E2238);
+    final accentColor = isDark
+        ? const Color(0xFFC4B8FF)
+        : const Color(0xFF5B4FE9);
+    final trimmed = noteText.trim();
+    final hasMarkdown =
+        trimmed.contains('\n') ||
+        trimmed.contains('**') ||
+        trimmed.contains('`') ||
+        RegExp(r'^(\d+[\.\)]\s+|[-•*]\s+|#{1,3}\s+)').hasMatch(trimmed);
+
+    if (!hasMarkdown) {
+      return SelectableText(
+        noteText,
+        style: TextStyle(fontSize: 13, height: 1.45, color: textColor),
+      );
+    }
+
+    final lines = noteText.replaceAll('\r\n', '\n').split('\n');
+    final numberedRe = RegExp(r'^(\d+)[\.\)]\s+(.*)$');
+    final bulletRe = RegExp(r'^[-•*]\s+(.*)$');
+    final headingRe = RegExp(r'^#{1,3}\s+(.*)$');
+    final widgets = <Widget>[];
+
+    for (final line in lines) {
+      final raw = line.trim();
+      if (raw.isEmpty) {
+        if (widgets.isNotEmpty) {
+          widgets.add(const SizedBox(height: 6));
+        }
+        continue;
+      }
+
+      final headingMatch = headingRe.firstMatch(raw);
+      if (headingMatch != null) {
+        widgets.add(
+          Padding(
+            padding: EdgeInsets.only(top: widgets.isEmpty ? 0 : 6, bottom: 3),
+            child: SelectableText.rich(
+              TextSpan(
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  height: 1.4,
+                ),
+                children: _parseAiNoteInlineSpans(
+                  headingMatch.group(1)!,
+                  textColor: textColor,
+                  accentColor: accentColor,
+                  isDark: isDark,
+                ),
+              ),
+            ),
+          ),
+        );
+        continue;
+      }
+
+      final numMatch = numberedRe.firstMatch(raw);
+      if (numMatch != null) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 20,
+                  height: 20,
+                  margin: const EdgeInsets.only(top: 1, right: 8),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: isDark ? 0.22 : 0.12),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    numMatch.group(1)!,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: accentColor,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: SelectableText.rich(
+                    TextSpan(
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 13,
+                        height: 1.45,
+                      ),
+                      children: _parseAiNoteInlineSpans(
+                        numMatch.group(2)!,
+                        textColor: textColor,
+                        accentColor: accentColor,
+                        isDark: isDark,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        continue;
+      }
+
+      final bulletMatch = bulletRe.firstMatch(raw);
+      if (bulletMatch != null) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 5, left: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 5,
+                  height: 5,
+                  margin: const EdgeInsets.only(top: 7, right: 8),
+                  decoration: BoxDecoration(
+                    color: accentColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                Expanded(
+                  child: SelectableText.rich(
+                    TextSpan(
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 13,
+                        height: 1.45,
+                      ),
+                      children: _parseAiNoteInlineSpans(
+                        bulletMatch.group(1)!,
+                        textColor: textColor,
+                        accentColor: accentColor,
+                        isDark: isDark,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        continue;
+      }
+
+      final isSectionLabel =
+          raw.endsWith(':') && raw.length <= 40 && !raw.contains('**');
+      widgets.add(
+        Padding(
+          padding: EdgeInsets.only(
+            top: isSectionLabel && widgets.isNotEmpty ? 4 : 0,
+            bottom: 4,
+          ),
+          child: SelectableText.rich(
+            TextSpan(
+              style: TextStyle(
+                color: textColor,
+                fontSize: 13,
+                fontWeight: isSectionLabel ? FontWeight.w700 : FontWeight.w400,
+                height: 1.45,
+              ),
+              children: _parseAiNoteInlineSpans(
+                raw,
+                textColor: textColor,
+                accentColor: accentColor,
+                isDark: isDark,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: widgets,
+    );
+  }
+
+  List<InlineSpan> _parseAiNoteInlineSpans(
+    String text, {
+    required Color textColor,
+    required Color accentColor,
+    required bool isDark,
+  }) {
+    final spans = <InlineSpan>[];
+    final tokenRe = RegExp(r'(\*\*[^*]+\*\*|`[^`]+`|\[\d+\])');
+    var start = 0;
+
+    for (final match in tokenRe.allMatches(text)) {
+      if (match.start > start) {
+        final chunk = text.substring(start, match.start).replaceAll('**', '');
+        if (chunk.isNotEmpty) {
+          spans.add(TextSpan(text: chunk));
+        }
+      }
+      final token = match.group(0)!;
+      if (token.startsWith('**') && token.endsWith('**')) {
+        spans.add(
+          TextSpan(
+            text: token.substring(2, token.length - 2),
+            style: TextStyle(fontWeight: FontWeight.w700, color: textColor),
+          ),
+        );
+      } else if (token.startsWith('`') && token.endsWith('`')) {
+        spans.add(
+          TextSpan(
+            text: ' ${token.substring(1, token.length - 1)} ',
+            style: TextStyle(
+              fontFamily: 'monospace',
+              fontSize: 12,
+              backgroundColor: isDark
+                  ? const Color(0xFF2B2D42)
+                  : const Color(0xFFE8EBF5),
+              color: accentColor,
+            ),
+          ),
+        );
+      } else {
+        spans.add(
+          TextSpan(
+            text: token,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: accentColor,
+            ),
+          ),
+        );
+      }
+      start = match.end;
+    }
+
+    if (start < text.length) {
+      final tail = text.substring(start).replaceAll('**', '');
+      if (tail.isNotEmpty) {
+        spans.add(TextSpan(text: tail));
+      }
+    }
+    return spans;
   }
 
   // 1.3: Top Toolbar centered and evenly spaced without title label
