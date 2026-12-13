@@ -863,6 +863,29 @@ class ApiService {
     );
   }
 
+  Future<String> uploadImageBytes({
+    required Uint8List imageBytes,
+    required String fileName,
+    String folder = 'task-attachments',
+    String? mimeType,
+  }) async {
+    final data = Map<String, dynamic>.from(
+      _handleResponse(
+        await _post('/uploads/image', {
+          'folder': folder,
+          'fileName': fileName,
+          if (mimeType != null) 'mimeType': mimeType,
+          'dataBase64': base64Encode(imageBytes),
+        }),
+      ),
+    );
+    final url = data['url'] as String?;
+    if (url == null || url.isEmpty) {
+      throw ApiError.server('Upload response missing URL');
+    }
+    return url;
+  }
+
   Future<void> deleteTask(String taskId) async {
     _handleResponse(await _delete('/tasks/$taskId'), expectData: false);
   }
