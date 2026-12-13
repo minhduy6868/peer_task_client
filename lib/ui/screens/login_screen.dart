@@ -16,8 +16,13 @@ import '../widgets/auth/auth_layout.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   final bool initialRegisterMode;
+  final String? redirectAfterAuth;
 
-  const LoginScreen({super.key, this.initialRegisterMode = false});
+  const LoginScreen({
+    super.key,
+    this.initialRegisterMode = false,
+    this.redirectAfterAuth,
+  });
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -97,6 +102,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (result.error != null) {
         context.showErrorSnackBar(result.error!);
       } else if (result.isAuthenticated) {
+        final redirect = widget.redirectAfterAuth;
+        if (redirect != null &&
+            redirect.startsWith('/') &&
+            !redirect.startsWith('//')) {
+          context.go(redirect);
+          return;
+        }
         final lastWorkspace = ref
             .read(storageServiceProvider)
             .getLastWorkspace();
@@ -498,18 +510,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                runSpacing: 2,
                 children: [
-                  Flexible(
-                    child: Text(
-                      _isRegisterMode
-                          ? l10n.alreadyHaveAccount
-                          : l10n.dontHaveAccount,
-                      style: TextStyle(color: mutedTextColor, fontSize: 12.5),
-                    ),
+                  Text(
+                    _isRegisterMode
+                        ? l10n.alreadyHaveAccount
+                        : l10n.dontHaveAccount,
+                    style: TextStyle(color: mutedTextColor, fontSize: 12.5),
                   ),
-                  const SizedBox(width: 4),
                   TextButton(
                     key: const Key('auth-toggle-mode-button'),
                     style: TextButton.styleFrom(
@@ -535,47 +547,65 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Divider(height: 1, color: dividerColor),
               ),
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 40,
-                      child: AppButton(
-                        label: l10n.continueOffline,
-                        variant: ButtonVariant.outlined,
-                        color: isDark
-                            ? const Color(0xFFA79BFF)
-                            : AppColors.primaryDark,
-                        isFullWidth: true,
-                        onPressed: authState.isLoading
-                            ? null
-                            : () => context.go('/offline-username'),
-                      ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final offlineBtn = SizedBox(
+                    height: 40,
+                    child: AppButton(
+                      label: l10n.continueOffline,
+                      variant: ButtonVariant.outlined,
+                      color: isDark
+                          ? const Color(0xFFA79BFF)
+                          : AppColors.primaryDark,
+                      isFullWidth: true,
+                      onPressed: authState.isLoading
+                          ? null
+                          : () => context.go('/offline-username'),
                     ),
-                  ),
-                  if (kIsWeb) ...[
-                    const SizedBox(width: 10),
-                    SizedBox(
-                      height: 40,
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          side: BorderSide(color: dividerColor),
-                          foregroundColor: mutedTextColor,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        onPressed: authState.isLoading ? null : _downloadApk,
-                        icon: const Icon(Icons.android_rounded, size: 17),
-                        label: Text(
-                          l10n.downloadAndroidApp,
-                          style: const TextStyle(fontSize: 12),
+                  );
+                  if (!kIsWeb) return offlineBtn;
+
+                  final apkBtn = SizedBox(
+                    height: 40,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        side: BorderSide(color: dividerColor),
+                        foregroundColor: mutedTextColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
+                      onPressed: authState.isLoading ? null : _downloadApk,
+                      icon: const Icon(Icons.android_rounded, size: 17),
+                      label: Text(
+                        l10n.downloadAndroidApp,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12),
+                      ),
                     ),
-                  ],
-                ],
+                  );
+
+                  if (constraints.maxWidth < 380) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        offlineBtn,
+                        const SizedBox(height: 8),
+                        apkBtn,
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    children: [
+                      Expanded(child: offlineBtn),
+                      const SizedBox(width: 10),
+                      Flexible(child: apkBtn),
+                    ],
+                  );
+                },
               ),
             ],
           ),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -66,9 +67,16 @@ class _InviteMemberDialogState extends State<InviteMemberDialog> with SingleTick
                           result['inviteLink'] as String? ?? 
                           result['id'] as String?;
           
-          // Construct full URL
+          // Construct full public web URL
           if (_generatedToken != null && _generatedToken!.isNotEmpty) {
-            _generatedLink = 'http://localhost:3000/join/$_generatedToken';
+            final origin =
+                (kIsWeb &&
+                    Uri.base.hasAuthority &&
+                    !Uri.base.host.contains('localhost') &&
+                    Uri.base.host != '127.0.0.1')
+                ? Uri.base.origin
+                : 'https://peertask.24now.space';
+            _generatedLink = '$origin/#/join/$_generatedToken';
           }
           _isGenerating = false;
         });

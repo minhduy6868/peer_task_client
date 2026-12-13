@@ -109,32 +109,49 @@ class AuthLayout extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: wide ? 36 : 16,
-                      vertical: compactHeight ? 16 : 28,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1080),
-                        child: wide
-                            ? Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    flex: 11,
-                                    child: _ExecutiveShowcase(
-                                      l10n: l10n,
-                                      compactHeight: compactHeight,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 32),
-                                  Expanded(flex: 10, child: child),
-                                ],
-                              )
-                            : child,
-                      ),
-                    ),
+                  child: LayoutBuilder(
+                    builder: (context, bodyConstraints) {
+                      final hPad = wide
+                          ? 36.0
+                          : (constraints.maxWidth >= 600 ? 24.0 : 14.0);
+                      final vPad = compactHeight ? 14.0 : 24.0;
+                      return SingleChildScrollView(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: hPad,
+                          vertical: vPad,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: (bodyConstraints.maxHeight - vPad * 2)
+                                .clamp(0.0, double.infinity),
+                          ),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: wide ? 1080 : 480,
+                              ),
+                              child: wide
+                                  ? Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        Expanded(
+                                          flex: 11,
+                                          child: _ExecutiveShowcase(
+                                            l10n: l10n,
+                                            compactHeight: compactHeight,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 32),
+                                        Expanded(flex: 10, child: child),
+                                      ],
+                                    )
+                                  : child,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],

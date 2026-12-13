@@ -328,16 +328,19 @@ class _WorkspaceMembersScreenState extends ConsumerState<WorkspaceMembersScreen>
                                       try {
                                         final api = ref.read(apiServiceProvider);
                                         final res = await api.createInviteLink(workspaceId: widget.workspaceId);
-                                        final token = res['token'] ?? res['id'] ?? 'inv_${DateTime.now().millisecondsSinceEpoch}';
+                                        final token = (res['token'] ?? res['inviteLink'] ?? res['id'])?.toString();
+                                        if (token == null || token.isEmpty) {
+                                          throw StateError('Missing invite token');
+                                        }
                                         setDialogState(() {
-                                          inviteLink = 'https://peertask.app/join/$token';
+                                          inviteLink = 'https://peertask.24now.space/#/join/$token';
                                           isGeneratingLink = false;
                                         });
-                                      } catch (_) {
-                                        setDialogState(() {
-                                          inviteLink = 'https://peertask.app/join/${widget.workspaceId}';
-                                          isGeneratingLink = false;
-                                        });
+                                      } catch (e) {
+                                        setDialogState(() => isGeneratingLink = false);
+                                        if (context.mounted) {
+                                          context.showErrorSnackBar(e);
+                                        }
                                       }
                                     },
                                     child: Text(

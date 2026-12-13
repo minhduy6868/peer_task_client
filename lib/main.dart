@@ -13,6 +13,7 @@ import 'services/storage_service.dart';
 import 'services/config_service.dart';
 import 'ui/screens/landing_screen.dart';
 import 'ui/screens/login_screen.dart';
+import 'ui/screens/join_invite_screen.dart';
 import 'ui/screens/forgot_password_screen.dart';
 import 'ui/screens/reset_password_screen.dart';
 import 'ui/screens/workspace_selection_screen.dart';
@@ -125,9 +126,15 @@ class _MyAppState extends ConsumerState<MyApp> {
         final isAuthenticated = current.isAuthenticated;
         final path = state.matchedLocation;
         
-        // If authenticated and on login/register/landing page, redirect to workspaces
+        // If authenticated and on login/register/landing page, respect redirect query or go to workspaces
         if (isAuthenticated &&
             (path == '/login' || path == '/register' || path == '/')) {
+          final redirectTo = state.uri.queryParameters['redirect'];
+          if (redirectTo != null &&
+              redirectTo.startsWith('/') &&
+              !redirectTo.startsWith('//')) {
+            return redirectTo;
+          }
           final storage = ref.read(storageServiceProvider);
           final lastWorkspaceId = storage.getLastWorkspace();
           if (lastWorkspaceId != null) {
@@ -151,13 +158,19 @@ class _MyAppState extends ConsumerState<MyApp> {
           return null;
         }
 
-        // Allow workspace and board routes for authenticated users
-        if (isAuthenticated && 
-            (path.startsWith('/workspace/') || 
-             path.startsWith('/board/') ||
-             path == '/workspaces' ||
-             path == '/settings')) {
+        // Allow workspace, board, and invite join routes for authenticated users
+        if (isAuthenticated &&
+            (path.startsWith('/workspace/') ||
+                path.startsWith('/board/') ||
+                path.startsWith('/join/') ||
+                path == '/workspaces' ||
+                path == '/settings')) {
           return null;
+        }
+
+        // Preserve invite link when redirecting unauthenticated users to login
+        if (!isAuthenticated && path.startsWith('/join/')) {
+          return '/login?redirect=${Uri.encodeComponent(path)}';
         }
 
         // Require auth for other routes
@@ -192,13 +205,26 @@ class _MyAppState extends ConsumerState<MyApp> {
           builder: (context, state) {
             final mode = state.uri.queryParameters['mode'];
             final isRegister = mode == 'register' || mode == 'signup';
-            return LoginScreen(initialRegisterMode: isRegister);
+            final redirect = state.uri.queryParameters['redirect'];
+            return LoginScreen(
+              initialRegisterMode: isRegister,
+              redirectAfterAuth: redirect,
+            );
           },
         ),
         GoRoute(
           path: '/register',
-          builder: (context, state) =>
-              const LoginScreen(initialRegisterMode: true),
+          builder: (context, state) => LoginScreen(
+            initialRegisterMode: true,
+            redirectAfterAuth: state.uri.queryParameters['redirect'],
+          ),
+        ),
+        GoRoute(
+          path: '/join/:token',
+          builder: (context, state) {
+            final token = state.pathParameters['token'] ?? '';
+            return JoinInviteScreen(token: token);
+          },
         ),
         GoRoute(
           path: '/forgot-password',
