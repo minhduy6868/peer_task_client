@@ -18,17 +18,20 @@ const _boardAccents = [
   AppColors.warning,
 ];
 
-final _workspaceNameProvider = FutureProvider.family<String, String>((ref, workspaceId) async {
+final _workspaceNameProvider = FutureProvider.autoDispose.family<String, String>((ref, workspaceId) async {
+  ref.watch(authStateProvider.select((s) => s.user?.id));
   final workspace = await ref.watch(apiServiceProvider).getWorkspace(workspaceId);
   return workspace.name;
 });
 
-final workspaceBoardsProvider = FutureProvider.family<List<Board>, String>((ref, workspaceId) async {
+final workspaceBoardsProvider = FutureProvider.autoDispose.family<List<Board>, String>((ref, workspaceId) async {
+  ref.watch(authStateProvider.select((s) => s.user?.id));
   final api = ref.watch(apiServiceProvider);
   return await api.getWorkspaceBoards(workspaceId);
 });
 
-final currentWorkspaceRoleProvider = FutureProvider.family<String?, String>((ref, workspaceId) async {
+final currentWorkspaceRoleProvider = FutureProvider.autoDispose.family<String?, String>((ref, workspaceId) async {
+  ref.watch(authStateProvider.select((s) => s.user?.id));
   final api = ref.watch(apiServiceProvider);
   final workspace = await api.getWorkspace(workspaceId);
   return workspace.role; // Returns 'owner', 'editor', or 'viewer'
