@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -957,9 +958,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
   void _toggleSpeaker() {
     setState(() => _speakerOn = !_speakerOn);
     final notifier = ref.read(whiteboardProvider.notifier);
-    for (final renderer in notifier.remoteAudio.renderers) {
-      renderer.muted = !_speakerOn;
-    }
+    notifier.remoteAudio.setMuted(!_speakerOn);
   }
 
   void _confirmLeaveCall(AppLocalizations l10n) {
@@ -1459,15 +1458,46 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
             )
           : null,
       body: SafeArea(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Stack(
           children: [
-            // ==================== LEFT SIDEBAR (Desktop & Tablet) ====================
-            if (!isMobile) _buildLeftSidebar(selfName, isDark, state, l10n),
+            // Hidden 1x1 WebRTC audio renderers so Web browsers actually play remote audio
+            Positioned(
+              left: 0,
+              top: 0,
+              width: 1,
+              height: 1,
+              child: IgnorePointer(
+                child: ListenableBuilder(
+                  listenable: ref.read(whiteboardProvider.notifier).remoteAudio,
+                  builder: (context, _) {
+                    final renderers = ref
+                        .read(whiteboardProvider.notifier)
+                        .remoteAudio
+                        .renderers;
+                    if (renderers.isEmpty) return const SizedBox.shrink();
+                    return Stack(
+                      children: [
+                        for (final renderer in renderers)
+                          SizedBox(
+                            width: 1,
+                            height: 1,
+                            child: RTCVideoView(renderer),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // ==================== LEFT SIDEBAR (Desktop & Tablet) ====================
+                if (!isMobile) _buildLeftSidebar(selfName, isDark, state, l10n),
 
-            // ==================== MAIN CONTENT AREA ====================
-            Expanded(
-              child: Column(
+                // ==================== MAIN CONTENT AREA ====================
+                Expanded(
+                  child: Column(
                 children: [
                   // Top App Bar / Search Bar
                   _buildTopSearchBar(isDark, l10n, isMobile, isDesktop, state),
@@ -1498,6 +1528,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                 l10n,
                 isDrawer: false,
               ),
+          ],
+        ),
           ],
         ),
       ),

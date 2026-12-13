@@ -40,6 +40,8 @@ class SignalingService {
       'transports': ['polling', 'websocket'],
       'upgrade': true,
       'autoConnect': false,
+      'forceNew': true,
+      'reconnection': true,
       'auth': {'token': token},
     });
 

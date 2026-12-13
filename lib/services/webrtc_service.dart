@@ -9,6 +9,15 @@ import '../models/operation/operation.dart';
 class RemoteAudioOutput extends ChangeNotifier {
   final List<RTCVideoRenderer> renderers = [];
   final Map<String, RTCVideoRenderer> _byPeer = {};
+  bool _muted = false;
+
+  void setMuted(bool muted) {
+    _muted = muted;
+    for (final renderer in renderers) {
+      renderer.muted = muted;
+    }
+    notifyListeners();
+  }
 
   Future<void> play(String peerId, MediaStream stream) async {
     var renderer = _byPeer[peerId];
@@ -19,6 +28,7 @@ class RemoteAudioOutput extends ChangeNotifier {
       renderers.add(renderer);
     }
     renderer.srcObject = stream;
+    renderer.muted = _muted;
     notifyListeners();
   }
 
@@ -111,13 +121,20 @@ class WebRTCService {
   }
 
   void _listenForAudio(RTCPeerConnection pc, String peerId) {
-    pc.onTrack = (event) {
+    pc.onTrack = (event) async {
       debugPrint('🎵 Received remote track from $peerId: ${event.track.kind}');
-      if (event.track.kind != 'audio' || event.streams.isEmpty) return;
-      final stream = event.streams.first;
+      if (event.track.kind != 'audio') return;
+      event.track.enabled = true;
+      MediaStream stream;
+      if (event.streams.isNotEmpty) {
+        stream = event.streams.first;
+      } else {
+        stream = await createLocalMediaStream('remote-audio-$peerId');
+        await stream.addTrack(event.track);
+      }
       _remoteAudioStreams[peerId] = stream;
       onRemoteAudioStream?.call(peerId, stream);
-      audioOutput?.play(peerId, stream);
+      await audioOutput?.play(peerId, stream);
       debugPrint('✅ Remote audio stream attached for $peerId');
     };
   }
