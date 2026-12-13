@@ -37,12 +37,20 @@ class SignalingService {
     debugPrint('🔌 Connecting to signaling server: $serverUrl');
     
     _socket = IO.io(serverUrl, <String, dynamic>{
-      'transports': ['polling', 'websocket'],
-      'upgrade': true,
+      'transports': ['websocket'],
       'autoConnect': false,
       'forceNew': true,
       'reconnection': true,
+      'reconnectionAttempts': 10,
+      'reconnectionDelay': 1000,
       'auth': {'token': token},
+    });
+
+    _socket!.onConnectError((err) {
+      debugPrint('❌ Signaling connect error: $err');
+    });
+    _socket!.onError((err) {
+      debugPrint('❌ Signaling error: $err');
     });
 
     _socket!.onConnect((_) {

@@ -13,8 +13,17 @@ class RemoteAudioOutput extends ChangeNotifier {
 
   void setMuted(bool muted) {
     _muted = muted;
+    if (!kIsWeb) {
+      Helper.setSpeakerphoneOn(!muted);
+    }
     for (final renderer in renderers) {
       renderer.muted = muted;
+      // On web, re-assigning srcObject inside a user gesture resumes autoplay if blocked
+      if (kIsWeb && !muted && renderer.srcObject != null) {
+        final s = renderer.srcObject;
+        renderer.srcObject = null;
+        renderer.srcObject = s;
+      }
     }
     notifyListeners();
   }
@@ -29,6 +38,9 @@ class RemoteAudioOutput extends ChangeNotifier {
     }
     renderer.srcObject = stream;
     renderer.muted = _muted;
+    if (!kIsWeb) {
+      await Helper.setSpeakerphoneOn(!_muted);
+    }
     notifyListeners();
   }
 
