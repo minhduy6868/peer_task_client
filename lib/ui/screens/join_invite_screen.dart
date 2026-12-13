@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/api_error.dart';
 import '../../providers/app_providers.dart';
 import '../../utils/error_display.dart';
 import '../theme/app_colors.dart';
@@ -47,7 +48,11 @@ class _JoinInviteScreenState extends ConsumerState<JoinInviteScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = ErrorDisplay.messageOf(e, context);
+        _error = e is ApiError
+            ? e.userMessage
+            : (Localizations.localeOf(context).languageCode == 'en'
+                  ? 'Invite link is invalid or has expired.'
+                  : 'Liên kết mời không hợp lệ hoặc đã hết hạn.');
       });
     }
   }
@@ -77,7 +82,11 @@ class _JoinInviteScreenState extends ConsumerState<JoinInviteScreen> {
       if (!mounted) return;
       setState(() {
         _joining = false;
-        _error = ErrorDisplay.messageOf(e, context);
+        _error = e is ApiError
+            ? e.userMessage
+            : (Localizations.localeOf(context).languageCode == 'en'
+                  ? 'Could not join workspace. Please try again.'
+                  : 'Không thể tham gia workspace. Vui lòng thử lại.');
       });
     }
   }
