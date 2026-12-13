@@ -21,7 +21,7 @@ import '../widgets/meeting_assistant_panel.dart';
 
 enum _BoardPage { tasks, canvas }
 
-enum _RightPanelTab { assistant, planner, members }
+enum _RightPanelTab { assistant, members }
 
 enum _WhiteboardTool {
   select,
@@ -1548,7 +1548,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
 
   void _openAiCanvas() {
     setState(() {
-      _rightPanelTab = _RightPanelTab.planner;
+      _rightPanelTab = _RightPanelTab.assistant;
       _isVoicePanelCollapsed = false;
     });
     if (_scaffoldKey.currentState?.isDrawerOpen == true) {
@@ -1880,13 +1880,6 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                   label: l10n.canvasView,
                   isDark: isDark,
                   onTap: () => _selectPage(_BoardPage.canvas, 'whiteboard'),
-                ),
-                _buildSidebarNavItem(
-                  id: 'meeting',
-                  icon: Icons.auto_awesome_outlined,
-                  label: l10n.meetingAssistant,
-                  isDark: isDark,
-                  onTap: _openAiCanvas,
                 ),
                 const SizedBox(height: 16),
 
@@ -3089,16 +3082,10 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                           label: l10n.meetingAiTab,
                         ),
                         buildTab(
-                          key: const Key('board-planner-tab'),
-                          tab: _RightPanelTab.planner,
-                          icon: Icons.fact_check_outlined,
-                          label: isVi ? 'Kế hoạch' : 'Plan',
-                        ),
-                        buildTab(
                           key: const Key('board-members-tab'),
                           tab: _RightPanelTab.members,
                           icon: Icons.people_alt_outlined,
-                          label: '$membersCount',
+                          label: '${l10n.meetingMembersTab} $membersCount',
                         ),
                       ],
                     ),
@@ -3140,17 +3127,6 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                     onReviewTask: (item) => _openTask(null, suggestion: item),
                     onSaveNote: _reviewAndSaveAiNote,
                     mode: MeetingAssistantMode.chat,
-                  )
-                : _rightPanelTab == _RightPanelTab.planner
-                ? MeetingAssistantPanel(
-                    key: ValueKey('meeting-plan-${widget.boardId}'),
-                    boardId: widget.boardId,
-                    discussionNotes: scene.discussionNotes,
-                    onlineMembers: onlineMembers,
-                    canEdit: canEdit,
-                    onReviewTask: (item) => _openTask(null, suggestion: item),
-                    onSaveNote: _reviewAndSaveAiNote,
-                    mode: MeetingAssistantMode.planner,
                   )
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),

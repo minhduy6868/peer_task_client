@@ -295,9 +295,7 @@ void main() {
       expect(find.text('Development'), findsOneWidget);
       expect(find.text('Marketing'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('board-nav-meeting')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('meeting-content-input')), findsOneWidget);
+      expect(find.byKey(const Key('meeting-chat-input')), findsOneWidget);
       await tester.tap(find.byKey(const Key('board-members-tab')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('meeting-chat-input')), findsNothing);
@@ -334,16 +332,13 @@ void main() {
       await tester.tap(find.byIcon(Icons.menu_rounded));
       await tester.pumpAndSettle();
       expect(find.byType(Drawer), findsOneWidget);
-      await tester.tap(find.byKey(const Key('board-nav-meeting')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('meeting-content-input')), findsOneWidget);
-      expect(find.byKey(const Key('meeting-chat-input')), findsNothing);
+      expect(find.byKey(const Key('board-nav-meeting')), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'AI plan and chat answer are reviewed before becoming canvas notes',
+    'AI chat answer is reviewed before becoming a canvas note',
     (tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1;
@@ -353,38 +348,7 @@ void main() {
         _buildTestApp(child: const BoardScreen(boardId: 'board-1')),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('board-nav-meeting')));
-      await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.byKey(const Key('meeting-content-input')),
-        'Prepare our demo',
-      );
-      final planButton = find.byKey(const Key('meeting-plan-button'));
-      await tester.ensureVisible(planButton);
-      await tester.tap(planButton);
-      await tester.pumpAndSettle();
-      final savePlan = find.byKey(const Key('meeting-save-plan-note'));
-      await tester.ensureVisible(savePlan);
-      await tester.tap(savePlan);
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const Key('meeting-note-review-input')),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const Key('meeting-note-confirm')));
-      await tester.pumpAndSettle();
-      expect(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is SelectableText &&
-              widget.data?.contains('Prepare a demo for the team.') == true,
-        ),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.byKey(const Key('board-ai-chat-tab')));
-      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('meeting-chat-input')),
         'Next step?',

@@ -744,13 +744,13 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
     final quickPrompts = isVi
         ? const [
             'Tóm tắt các task hiện tại trên bảng này giúp tôi',
-            'Đề xuất 3 việc cần làm đầu tiên cho bảng này',
-            'Rà soát tiến độ và việc ưu tiên cao nhất',
+            'Tôi cần làm những việc gì tiếp theo?',
+            'Đề xuất 3 việc ưu tiên nhất cho bảng này',
           ]
         : const [
             'Summarize the current tasks on this board',
-            'Suggest 3 starter tasks for this board',
-            'Review progress and top priorities',
+            'What tasks are assigned to me next?',
+            'Suggest the top 3 priority tasks for this board',
           ];
 
     final showThinkingRow =
@@ -1064,16 +1064,24 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              message.content,
-                              style: TextStyle(
-                                color: isUser ? Colors.white : text,
-                                fontSize: 13,
-                                height: 1.45,
+                            if (isUser)
+                              Text(
+                                message.content,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  height: 1.45,
+                                ),
+                              )
+                            else
+                              _buildFormattedMessage(
+                                message.content,
+                                textColor: text,
+                                mutedColor: muted,
+                                isDark: isDark,
                               ),
-                            ),
                             if (isStreamingLast) ...[
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 6),
                               SizedBox(
                                 width: 12,
                                 height: 12,
@@ -1082,6 +1090,100 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
                                   color: isDark
                                       ? const Color(0xFFC4B8FF)
                                       : AppColors.primaryDark,
+                                ),
+                              ),
+                            ],
+                            if (!isUser && message.evidence.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(9),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? const Color(0xFF171825)
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(9),
+                                  border: Border.all(color: border),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.verified_outlined,
+                                          size: 13,
+                                          color: isDark
+                                              ? const Color(0xFF9F8CFF)
+                                              : AppColors.primaryDark,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          isVi
+                                              ? 'Dẫn chứng từ bảng'
+                                              : 'Board evidence',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: isDark
+                                                ? const Color(0xFFC4B8FF)
+                                                : AppColors.primaryDark,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    for (final item in message.evidence)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 4,
+                                        ),
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Icon(
+                                              item.type == 'task'
+                                                  ? Icons.check_circle_outline_rounded
+                                                  : item.type == 'note'
+                                                  ? Icons.sticky_note_2_outlined
+                                                  : Icons.space_dashboard_outlined,
+                                              size: 13,
+                                              color: muted,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: RichText(
+                                                text: TextSpan(
+                                                  style: TextStyle(
+                                                    fontSize: 11.5,
+                                                    color: text,
+                                                    height: 1.35,
+                                                  ),
+                                                  children: [
+                                                    TextSpan(
+                                                      text: item.label,
+                                                      style: const TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                    if (item.detail.isNotEmpty)
+                                                      TextSpan(
+                                                        text:
+                                                            ' — ${item.detail}',
+                                                        style: TextStyle(
+                                                          color: muted,
+                                                        ),
+                                                      ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -1264,5 +1366,225 @@ class _MeetingAssistantPanelState extends ConsumerState<MeetingAssistantPanel> {
         ),
       ],
     );
+  }
+
+  Widget _buildFormattedMessage(
+    String content, {
+    required Color textColor,
+    required Color mutedColor,
+    required bool isDark,
+  }) {
+    final lines = content.replaceAll('\r\n', '\n').split('\n');
+    final widgets = <Widget>[];
+    final numberedRe = RegExp(r'^(\d+)\.\s+(.*)$');
+    final bulletRe = RegExp(r'^[-•*]\s+(.*)$');
+    final headingRe = RegExp(r'^#{1,3}\s+(.*)$');
+    final accentColor = isDark ? const Color(0xFFC4B8FF) : AppColors.primaryDark;
+
+    for (var i = 0; i < lines.length; i++) {
+      final raw = lines[i].trim();
+      if (raw.isEmpty) {
+        if (widgets.isNotEmpty) {
+          widgets.add(const SizedBox(height: 6));
+        }
+        continue;
+      }
+
+      final headingMatch = headingRe.firstMatch(raw);
+      if (headingMatch != null) {
+        widgets.add(
+          Padding(
+            padding: EdgeInsets.only(top: widgets.isEmpty ? 0 : 6, bottom: 3),
+            child: RichText(
+              text: TextSpan(
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  height: 1.4,
+                ),
+                children: _parseInlineSpans(
+                  headingMatch.group(1)!,
+                  textColor: textColor,
+                  accentColor: accentColor,
+                  isDark: isDark,
+                ),
+              ),
+            ),
+          ),
+        );
+        continue;
+      }
+
+      final numMatch = numberedRe.firstMatch(raw);
+      if (numMatch != null) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 20,
+                  height: 20,
+                  margin: const EdgeInsets.only(top: 1, right: 8),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: isDark ? 0.2 : 0.12),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    numMatch.group(1)!,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: accentColor,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: RichText(
+                    text: TextSpan(
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 13,
+                        height: 1.48,
+                      ),
+                      children: _parseInlineSpans(
+                        numMatch.group(2)!,
+                        textColor: textColor,
+                        accentColor: accentColor,
+                        isDark: isDark,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        continue;
+      }
+
+      final bulletMatch = bulletRe.firstMatch(raw);
+      if (bulletMatch != null) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 5, left: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 5,
+                  height: 5,
+                  margin: const EdgeInsets.only(top: 7, right: 8),
+                  decoration: BoxDecoration(
+                    color: accentColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                Expanded(
+                  child: RichText(
+                    text: TextSpan(
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 13,
+                        height: 1.48,
+                      ),
+                      children: _parseInlineSpans(
+                        bulletMatch.group(1)!,
+                        textColor: textColor,
+                        accentColor: accentColor,
+                        isDark: isDark,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        continue;
+      }
+
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: RichText(
+            text: TextSpan(
+              style: TextStyle(color: textColor, fontSize: 13, height: 1.5),
+              children: _parseInlineSpans(
+                raw,
+                textColor: textColor,
+                accentColor: accentColor,
+                isDark: isDark,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: widgets,
+    );
+  }
+
+  List<InlineSpan> _parseInlineSpans(
+    String text, {
+    required Color textColor,
+    required Color accentColor,
+    required bool isDark,
+  }) {
+    final spans = <InlineSpan>[];
+    final tokenRe = RegExp(r'(\*\*[^*]+\*\*|`[^`]+`|\[\d+\])');
+    var start = 0;
+
+    for (final match in tokenRe.allMatches(text)) {
+      if (match.start > start) {
+        spans.add(TextSpan(text: text.substring(start, match.start)));
+      }
+      final token = match.group(0)!;
+      if (token.startsWith('**') && token.endsWith('**')) {
+        spans.add(
+          TextSpan(
+            text: token.substring(2, token.length - 2),
+            style: TextStyle(fontWeight: FontWeight.w700, color: textColor),
+          ),
+        );
+      } else if (token.startsWith('`') && token.endsWith('`')) {
+        spans.add(
+          TextSpan(
+            text: ' ${token.substring(1, token.length - 1)} ',
+            style: TextStyle(
+              fontFamily: 'monospace',
+              fontSize: 12,
+              backgroundColor: isDark
+                  ? const Color(0xFF2B2D42)
+                  : const Color(0xFFE8EBF5),
+              color: accentColor,
+            ),
+          ),
+        );
+      } else {
+        spans.add(
+          TextSpan(
+            text: token,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: accentColor,
+            ),
+          ),
+        );
+      }
+      start = match.end;
+    }
+
+    if (start < text.length) {
+      spans.add(TextSpan(text: text.substring(start)));
+    }
+    return spans;
   }
 }

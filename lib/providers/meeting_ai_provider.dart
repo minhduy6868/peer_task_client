@@ -52,12 +52,37 @@ class MeetingPlan {
   }
 }
 
+class MeetingEvidence {
+  final String type;
+  final String label;
+  final String detail;
+
+  const MeetingEvidence({
+    required this.type,
+    required this.label,
+    required this.detail,
+  });
+
+  factory MeetingEvidence.fromJson(Map<String, dynamic> json) =>
+      MeetingEvidence(
+        type: json['type'] as String? ?? 'board',
+        label: json['label'] as String? ?? '',
+        detail: json['detail'] as String? ?? '',
+      );
+}
+
 class MeetingChatMessage {
   final String role;
   final String content;
   final List<MeetingSource> sources;
+  final List<MeetingEvidence> evidence;
 
-  const MeetingChatMessage(this.role, this.content, {this.sources = const []});
+  const MeetingChatMessage(
+    this.role,
+    this.content, {
+    this.sources = const [],
+    this.evidence = const [],
+  });
 
   Map<String, String> toJson() => {'role': role, 'content': content};
 }
@@ -187,6 +212,7 @@ class MeetingAiNotifier extends StateNotifier<MeetingAiState> {
 
     var streamedText = '';
     var streamedSources = <MeetingSource>[];
+    var streamedEvidence = <MeetingEvidence>[];
     var gotAnyEvent = false;
 
     try {
@@ -198,7 +224,13 @@ class MeetingAiNotifier extends StateNotifier<MeetingAiState> {
         context: ctx,
       )) {
         final type = event['type'] as String?;
-        if (type == 'sources') {
+        if (type == 'evidence') {
+          gotAnyEvent = true;
+          streamedEvidence = [
+            for (final item in event['evidence'] as List? ?? const [])
+              MeetingEvidence.fromJson(Map<String, dynamic>.from(item as Map)),
+          ];
+        } else if (type == 'sources') {
           gotAnyEvent = true;
           streamedSources = [
             for (final source in event['sources'] as List? ?? const [])
@@ -217,6 +249,7 @@ class MeetingAiNotifier extends StateNotifier<MeetingAiState> {
                   'assistant',
                   streamedText,
                   sources: streamedSources,
+                  evidence: streamedEvidence,
                 ),
               ]),
               isChatting: true,
@@ -233,6 +266,14 @@ class MeetingAiNotifier extends StateNotifier<MeetingAiState> {
                 ),
             ];
           }
+          if (event['evidence'] is List) {
+            streamedEvidence = [
+              for (final item in event['evidence'] as List)
+                MeetingEvidence.fromJson(
+                  Map<String, dynamic>.from(item as Map),
+                ),
+            ];
+          }
           state = MeetingAiState(
             plan: state.plan,
             messages: List.unmodifiable([
@@ -241,6 +282,7 @@ class MeetingAiNotifier extends StateNotifier<MeetingAiState> {
                 'assistant',
                 finalReply,
                 sources: streamedSources,
+                evidence: streamedEvidence,
               ),
             ]),
           );
@@ -261,6 +303,7 @@ class MeetingAiNotifier extends StateNotifier<MeetingAiState> {
               'assistant',
               streamedText,
               sources: streamedSources,
+              evidence: streamedEvidence,
             ),
           ]),
         );
@@ -329,6 +372,10 @@ class MeetingAiNotifier extends StateNotifier<MeetingAiState> {
       for (final source in reply['sources'] as List? ?? const [])
         MeetingSource.fromJson(Map<String, dynamic>.from(source as Map)),
     ];
+    final evidence = [
+      for (final item in reply['evidence'] as List? ?? const [])
+        MeetingEvidence.fromJson(Map<String, dynamic>.from(item as Map)),
+    ];
     state = MeetingAiState(
       plan: state.plan,
       messages: List.unmodifiable([
@@ -337,6 +384,7 @@ class MeetingAiNotifier extends StateNotifier<MeetingAiState> {
           'assistant',
           reply['reply'] as String,
           sources: sources,
+          evidence: evidence,
         ),
       ]),
     );
